@@ -1,8 +1,10 @@
+import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
-import type {Browser, Page} from "playwright";
+import type {Browser, BrowserContext, Page} from "playwright";
 import type {ViteDevServer} from "vite";
 import {transpileJavaScript} from "../javascript/transpile.js";
-import type {CellError, EvalDefinition, EvalResult} from "../runtime/eval.js";
+import type {CellError, CellTiming, ConsoleMessage, EvalDefinition, EvalResult} from "../runtime/eval.js"; // prettier-ignore
+import {MOUNT_ID} from "../runtime/eval.js";
 import type {Encoded} from "../runtime/encode.js";
 import {encode} from "../runtime/encode.js";
 import type {HotEval} from "../runtime/hot.js";
@@ -17,25 +19,57 @@ export type EvalRequest = {
   expressions?: string[];
   /** variables to redefine first, by name, as JavaScript expressions */
   define?: Record<string, string>;
+  /** what to screenshot: cell positions (such as "3"), or expressions whose values are DOM nodes */
+  screenshots?: string[];
+  /** whether to report how long each cell took */
+  timings?: boolean;
+  /** the page width in pixels; defaults to 1280 */
+  width?: number;
+  /** whether to render in dark mode */
+  dark?: boolean;
+  /** an absolute path to a HAR file to record external requests to, or replay them from */
+  har?: {path: string; mode: "record" | "replay"};
   /** how long to wait for each step, in milliseconds */
   timeout?: number;
 };
 
+/** Where a cell is in the notebook: its position, and the first line of its source. */
+export type CellLocation = {index?: number; source?: string};
+
+export type FailedRequest = {method: string; url: string; status?: number; error?: string};
+
 export type EvalResponse = {
   /** the result of each expression, in order */
   results: ({expression: string} & EvalResult)[];
+  /** a base64-encoded PNG for each screenshot, in order */
+  screenshots: ({target: string} & ({png: string} | {error: Encoded}))[];
   /** the number of variables still pending once the notebook settled */
   pending: number;
-  /** errors displayed by cells, with the cell’s position and first line */
-  errors: (CellError & {index?: number; source?: string})[];
+  /** errors displayed by cells */
+  errors: (CellError & CellLocation)[];
+  /** problems found without running the notebook, such as duplicate definitions */
+  warnings: string[];
+  /** console messages logged by cells since the previous request */
+  console: (ConsoleMessage & CellLocation)[];
+  /** requests that failed since the previous request */
+  requests: FailedRequest[];
   /** uncaught errors on the page since the previous request */
   pageErrors: string[];
+  /** how long each cell took, if requested */
+  timings?: (CellTiming & CellLocation)[];
 };
 
-type NotebookPage = {page: Page; pageErrors: string[]};
-
 /** A cell of the notebook as currently on disk. */
-export type NotebookCell = {id: number; key: string; value: string};
+export type NotebookCell = {id: number; key: string; value: string; outputs: string[]};
+
+type PageOptions = Pick<EvalRequest, "width" | "dark" | "har">;
+
+type NotebookPage = {
+  page: Page;
+  context: BrowserContext;
+  pageErrors: string[];
+  requests: FailedRequest[];
+};
 
 declare const __observablehq__: HotEval;
 
@@ -44,7 +78,9 @@ declare const __observablehq__: HotEval;
  * into a headless browser and kept open, so its cells keep running across
  * requests and file edits arrive through hot module replacement, as in a
  * browser tab. Before evaluating, the page is brought up to date with the
- * notebook on disk, as given by getCells.
+ * notebook on disk, as given by getCells. Requests that would change the
+ * page’s state or setup (say by redefining a variable, or recording requests)
+ * get a new page of their own instead.
  */
 export function configureEval(
   server: ViteDevServer,
@@ -57,15 +93,37 @@ export function configureEval(
     return (browser ??= launch());
   }
 
-  async function open(path: string): Promise<NotebookPage> {
+  async function open(path: string, {width = 1280, dark, har}: PageOptions = {}): Promise<NotebookPage> { // prettier-ignore
     const base = server.resolvedUrls?.local[0];
     if (!base) throw new Error("preview server is not listening");
-    const page = await (await getBrowser()).newPage();
+    const context = await (await getBrowser()).newContext({
+      viewport: {width, height: 800},
+      deviceScaleFactor: 2, // legible chart text in screenshots
+      colorScheme: dark ? "dark" : "light"
+    });
+    const page = await context.newPage();
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
+    const requests: FailedRequest[] = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
     page.on("console", (message) => message.type() === "error" && consoleErrors.push(message.text())); // prettier-ignore
+    page.on("response", (response) => {
+      if (response.status() >= 400) requests.push({method: response.request().method(), url: response.url(), status: response.status()}); // prettier-ignore
+    });
+    page.on("requestfailed", (request) => {
+      const error = request.failure()?.errorText;
+      if (error !== "net::ERR_ABORTED") requests.push({method: request.method(), url: request.url(), error}); // canceled, as by Leaflet when zooming
+    });
     try {
+      if (har) {
+        // Only external requests are recorded and replayed; the notebook
+        // itself always comes from the preview server.
+        const origin = new URL(base).origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const record = har.mode === "record";
+        await context.routeFromHAR(har.path, {url: new RegExp(`^(?!${origin})`), update: record, updateContent: "embed", updateMode: "full", notFound: "abort"}); // prettier-ignore
+        // Replay at the recorded time, since code often builds requests from the date.
+        if (!record) await page.clock.setFixedTime(await getHarTime(har.path));
+      }
       const response = await page.goto(new URL(path, base).href);
       if (!response?.ok()) throw new Error(`${path}: ${response?.status() ?? "no response"}`);
       // Module scripts run before the load event, so the hooks are installed by
@@ -74,10 +132,10 @@ export function configureEval(
         throw new Error(`${path} failed to load: ${[...pageErrors, ...consoleErrors].join("; ") || "unknown error"}`); // prettier-ignore
       }
     } catch (error) {
-      await page.close();
+      await context.close();
       throw error;
     }
-    return {page, pageErrors};
+    return {page, context, pageErrors, requests};
   }
 
   function getPage(path: string): Promise<NotebookPage> {
@@ -107,16 +165,20 @@ export function configureEval(
     }
   }
 
-  async function handle({path, expressions = [], define = {}, timeout = 30_000}: EvalRequest): Promise<EvalResponse> { // prettier-ignore
+  async function handle(request: EvalRequest): Promise<EvalResponse> {
+    const {path, expressions = [], define = {}, screenshots = [], timings, width, dark, har, timeout = 30_000} = request; // prettier-ignore
     const filename = resolve(server.config.root, path);
     const definitions = expressions.map(transpileExpression);
     const redefinitions = Object.entries(define).map(([name, value]) => [name, transpileExpression(value)] as const); // prettier-ignore
-
-    // Redefining variables would affect later requests, so use a new page.
-    const isolated = redefinitions.length > 0;
-    const {page, pageErrors} = isolated ? await open(path) : await getPage(path);
+    const isolated = redefinitions.length > 0 || width !== undefined || dark !== undefined || har !== undefined; // prettier-ignore
+    const {page, context, pageErrors, requests} = isolated ? await open(path, {width, dark, har}) : await getPage(path); // prettier-ignore
     try {
+      // The notebook is rendered once the page has loaded it.
       const cells = await getCells(filename);
+      const locate = (id: number): CellLocation => {
+        const index = cells?.findIndex((cell) => cell.id === id) ?? -1;
+        return index < 0 ? {} : {index: index + 1, source: cells![index].value.trim().split("\n")[0]}; // prettier-ignore
+      };
       await sync(page, filename, cells, timeout);
       for (const [name, definition] of redefinitions) {
         if ("error" in definition) throw decodeError(definition.error);
@@ -131,24 +193,35 @@ export function configureEval(
           ) as Promise<unknown>,
         [definitions as unknown, timeout] as const
       ) as EvalResult[];
-      // When checking the whole notebook, wait for every cell; otherwise, the
-      // expressions’ inputs have resolved, and the rest only get a moment.
-      const settleTimeout = expressions.length ? Math.min(timeout, 1000) : timeout;
+
+      // When checking the whole notebook, or screenshotting it, wait for every
+      // cell; otherwise, the expressions’ inputs have resolved, and the rest
+      // only get a moment.
+      const settleTimeout = expressions.length && !screenshots.length ? Math.min(timeout, 1000) : timeout; // prettier-ignore
       const pending = await page.evaluate((timeout) => __observablehq__.settle(timeout), settleTimeout); // prettier-ignore
-      const errors = await page.evaluate(() => __observablehq__.errors());
+
+      const shots: EvalResponse["screenshots"] = [];
+      for (const target of screenshots) {
+        try {
+          shots.push({target, png: (await screenshot(page, target, cells, timeout)).toString("base64")}); // prettier-ignore
+        } catch (error) {
+          shots.push({target, error: encode(error)});
+        }
+      }
+
       return {
         results: results.map((result, i) => ({expression: expressions[i], ...result})),
+        screenshots: shots,
         pending,
-        errors: errors.map((error) => {
-          const index = cells?.findIndex((cell) => cell.id === error.id) ?? -1;
-          if (index < 0) return error;
-          const source = cells![index].value.trim().split("\n")[0];
-          return {...error, index: index + 1, source};
-        }),
-        pageErrors: pageErrors.splice(0)
+        errors: (await page.evaluate(() => __observablehq__.errors())).map((e) => ({...e, ...locate(e.id)})), // prettier-ignore
+        warnings: checkCells(cells ?? []),
+        console: (await page.evaluate(() => __observablehq__.console())).map((m) => (m.id === undefined ? m : {...m, ...locate(m.id)})), // prettier-ignore
+        requests: requests.splice(0),
+        pageErrors: pageErrors.splice(0),
+        timings: timings ? (await page.evaluate(() => __observablehq__.timings())).map((t) => ({...t, ...locate(t.id)})) : undefined // prettier-ignore
       };
     } finally {
-      if (isolated) await page.close();
+      if (isolated) await context.close(); // also saves any recording
     }
   }
 
@@ -177,6 +250,52 @@ export function configureEval(
     pages.clear();
     if (b) await (await b).close();
   });
+}
+
+/**
+ * Screenshots a cell, given its position (such as "3"), or the DOM node
+ * returned by an expression, once any images in it (such as map tiles) load.
+ */
+async function screenshot(page: Page, target: string, cells: NotebookCell[] | undefined, timeout: number): Promise<Buffer> { // prettier-ignore
+  let selector: string;
+  if (/^\d+$/.test(target)) {
+    const cell = cells?.[+target - 1];
+    if (!cell) throw new Error(`no cell ${target}; the notebook has ${cells?.length ?? 0} cells`);
+    selector = `#cell-${cell.id}`;
+  } else {
+    const definition = transpileExpression(target);
+    if ("error" in definition) throw decodeError(definition.error);
+    await page.evaluate(([d, timeout]) => __observablehq__.mount(d, timeout), [definition, timeout] as const); // prettier-ignore
+    selector = `#${MOUNT_ID}`;
+  }
+  try {
+    await page.evaluate(([s, timeout]) => __observablehq__.loadImages(s, timeout), [selector, timeout] as const); // prettier-ignore
+    const element = page.locator(selector);
+    const box = await element.boundingBox();
+    if (!box?.width || !box.height) throw new Error(`cell ${target} displays nothing`);
+    return await element.screenshot({animations: "disabled", timeout});
+  } finally {
+    if (selector === `#${MOUNT_ID}`) await page.evaluate(() => __observablehq__.unmount());
+  }
+}
+
+/** Finds problems without running the notebook: for now, duplicate definitions. */
+function checkCells(cells: NotebookCell[]): string[] {
+  const definers = new Map<string, number[]>();
+  cells.forEach(({outputs}, i) => {
+    for (const name of outputs) definers.set(name, [...(definers.get(name) ?? []), i + 1]);
+  });
+  return Array.from(definers)
+    .filter(([, indexes]) => indexes.length > 1)
+    .map(([name, indexes]) => `${name} is defined in cells ${indexes.join(" and ")}`);
+}
+
+/** Returns when a HAR file’s first request was made. */
+async function getHarTime(path: string): Promise<Date> {
+  const {log} = JSON.parse(await readFile(path, "utf-8"));
+  const times = log.entries.map((entry: {startedDateTime: string}) => +new Date(entry.startedDateTime)); // prettier-ignore
+  if (!times.length) throw new Error(`${path} has no requests`);
+  return new Date(Math.min(...times));
 }
 
 function transpileExpression(expression: string): EvalDefinition | {error: Encoded} {

@@ -1,7 +1,8 @@
 import type {DefineState, Definition} from "./define.js";
 import {undefine} from "./define.js";
-import type {CellError, EvalDefinition, EvalResult} from "./eval.js";
-import {evaluate, getCellErrors, redefine, settle} from "./eval.js";
+import type {CellError, CellTiming, ConsoleMessage, EvalDefinition, EvalResult} from "./eval.js";
+import {captureConsole, drainConsole, evaluate, getCellErrors, getTimings} from "./eval.js";
+import {loadImages, mount, redefine, settle, timed, unmount} from "./eval.js";
 import {define, main} from "./index.js";
 import {mapAssets} from "./stdlib/assets.js";
 import type {FileInfo} from "./stdlib/fileAttachment.js";
@@ -144,18 +145,24 @@ export function hot(
     const definitions = new Map(newCells.map((cell) => [cell.key, cell.definition]));
     for (const cell of defines) {
       cell.state ??= {root: cell.nodes[0] as HTMLDivElement, expanded: [], variables: []};
-      define(cell.state, definitions.get(cell.key)!);
+      define(cell.state, timed(definitions.get(cell.key)!));
     }
   }
 
+  captureConsole();
   update(notebook);
 
   (globalThis as {__observablehq__?: HotEval}).__observablehq__ = {
     keys: () => cells.map((cell) => cell.key),
     settle: (timeout) => settle(main, timeout),
     errors: getCellErrors,
+    timings: getTimings,
+    console: drainConsole,
     evaluate: (definition, timeout) => evaluate(main, definition, timeout),
-    redefine: (name, definition) => redefine(main, name, definition)
+    redefine: (name, definition) => redefine(main, name, definition),
+    mount: (definition, timeout) => mount(main, definition, timeout),
+    unmount,
+    loadImages
   };
 
   return update;
@@ -169,8 +176,17 @@ export type HotEval = {
   settle(timeout: number): Promise<number>;
   /** the errors currently displayed by cells */
   errors(): CellError[];
+  /** how long each cell has taken to run */
+  timings(): CellTiming[];
+  /** returns and clears the console messages logged since the last call */
+  console(): Promise<ConsoleMessage[]>;
   evaluate(definition: EvalDefinition, timeout: number): Promise<EvalResult>;
   redefine(name: string, definition: EvalDefinition): void;
+  /** displays a DOM node value at the end of the notebook, for a screenshot */
+  mount(definition: EvalDefinition, timeout: number): Promise<void>;
+  unmount(): void;
+  /** waits for the images in the selected element to load */
+  loadImages(selector: string, timeout: number): Promise<void>;
 };
 
 function parseHtml(html: string): DocumentFragment {

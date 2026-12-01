@@ -113,9 +113,10 @@ notebooks build --root docs -- docs/*.html
 notebooks download https://observablehq.com/@d3/bar-chart > docs/bar-chart.html
 notebooks query --database duckdb 'SELECT 1 + ' '2'
 notebooks eval --root docs docs/index.html 'data.length'
+notebooks screenshot --root docs docs/index.html 3 -o shots
 ```
 
-`preview` starts a live-reloading server. `build` writes a static site to `.observable/dist` within the root; note the `--` before the list of notebooks. `download` converts a notebook from observablehq.com to HTML. `query` runs and caches a database query. `eval` runs a notebook in a headless browser and prints the values of JavaScript expressions in it. With no expressions, it prints the notebook's errors. It reuses the running preview server's page, so after an edit only the changed cells rerun. `eval` requires `playwright`. Pass `--template` to `preview` or `build` to wrap notebooks in a custom page template. Run `notebooks help` or `notebooks <command> --help` for all options.
+`preview` starts a live-reloading server. `build` writes a static site to `.observable/dist` within the root; note the `--` before the list of notebooks. `download` converts a notebook from observablehq.com to HTML. `query` runs and caches a database query. `eval` runs a notebook in a headless browser and prints the values of JavaScript expressions in it. With no expressions, it prints the notebook's errors. It reuses the running preview server's page, so after an edit only the changed cells rerun. `screenshot` writes PNGs of cells, or of charts from expressions. `eval` and `screenshot` require `playwright`. Pass `--template` to `preview` or `build` to wrap notebooks in a custom page template. Run `notebooks help` or `notebooks <command> --help` for all options.
 
 ## JavaScript interface
 

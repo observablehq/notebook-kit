@@ -339,7 +339,12 @@ function observableRender({
         if (!previous) return;
         const input = await readFile(filename, "utf-8");
         const notebook = await render(input, previous.context, server.environments.client);
-        return notebook.cells.map(({cell, key}) => ({id: cell.id, key, value: cell.value}));
+        return notebook.cells.map(({cell, key, transpiled}) => ({
+          id: cell.id,
+          key,
+          value: cell.value,
+          outputs: transpiled?.output ? [transpiled.output] : (transpiled?.outputs ?? [])
+        }));
       });
     },
     buildStart() {

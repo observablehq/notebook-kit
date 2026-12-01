@@ -351,7 +351,7 @@
   <script id="92" type="text/markdown">
     ### Eval
 
-    To read a notebook's values from the command line, run the `eval` command with the notebook and any JavaScript expressions. The expressions see the notebook's top-level variables, and wait for them to resolve, just like a cell. The command prints each value. It prints cell errors to stderr.
+    To read a notebook's values from the command line, run the `eval` command with the notebook and any JavaScript expressions. The expressions see the notebook's top-level variables, and wait for them to resolve, just like a cell. The command prints each value. It prints problems to stderr: cell errors, variables defined in more than one cell, failed requests, and console messages from cells, each with the cell's position and first line.
 
     ```sh
     notebooks eval --root docs docs/index.html 'data.length' 'd3.extent(data, (d) => d.date)'
@@ -362,6 +362,26 @@
     With the preview server running in the same root, `eval` reuses its page for that notebook. Cells keep running between calls, and edits to the notebook arrive through hot module replacement. So a call after an edit reruns only the cells that changed. Without a preview server, `eval` starts one for the call.
 
     Without expressions, `eval` checks the notebook: it waits for every cell, then prints any errors. Pass `--define name=expression` to redefine a variable first, such as an input's value. The redefinition happens on a separate page, so it doesn't affect later calls. Pass `--json` for machine-readable output. The command exits with status 1 if any expression failed.
+
+    Pass `--timings` to see how long each cell took to run, excluding time spent waiting for its inputs.
+
+    Live data changes between calls. To compare runs exactly, record a notebook's external requests to a [HAR file](https://en.wikipedia.org/wiki/HAR_(file_format)) with `--record`, then replay them with `--replay`. A replay also sets the page's clock to the time of the recording, so code that builds requests from the date asks for the same ones.
+
+    ```sh
+    notebooks eval docs/index.html --record storm.har
+    notebooks eval docs/index.html 'data.length' --replay storm.har
+    ```
+
+    Pass `--width` or `--dark` to change the page. Like `--define`, these use a separate page.
+  </script>
+  <script id="93" type="text/markdown">
+    ### Screenshot
+
+    To see a cell's output without a browser, run the `screenshot` command with the notebook and any number of targets. A target is a cell's position, counting from 1, or an expression whose value is a DOM node, such as a chart. The command waits for every cell to settle and for images such as map tiles to load. It then writes a PNG for each target and prints its path. It takes the same options as `eval`.
+
+    ```sh
+    notebooks screenshot docs/index.html 3 'Plot.lineY(data, {x: "date", y: "close"}).plot()' -o shots
+    ```
   </script>
   <script id="5" type="text/markdown">
     ### Download

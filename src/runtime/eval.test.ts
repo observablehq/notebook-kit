@@ -3,7 +3,7 @@ import {expect, test} from "vitest";
 import {transpileJavaScript} from "../javascript/transpile.js";
 import {decode} from "./encode.js";
 import type {EvalResult} from "./eval.js";
-import {evaluate, redefine, settle} from "./eval.js";
+import {evaluate, getTimings, redefine, settle, timed} from "./eval.js";
 
 function compile(input: string) {
   const {body, inputs = []} = transpileJavaScript(input);
@@ -73,6 +73,26 @@ test("redefine replaces a variable for later evaluations", async () => {
   const main = notebook();
   redefine(main, "x", compile("100"));
   expect(unwrap(await evaluate(main, compile("y"), 1000))).toBe(200);
+});
+
+test("timed records how long a cell’s body takes, excluding its inputs", async () => {
+  const main = new Runtime().module();
+  main.define("slow", [], () => new Promise((resolve) => setTimeout(() => resolve(1), 50)));
+  const {body} = timed({id: 1, body: (slow: number) => new Promise((resolve) => setTimeout(() => resolve(slow), 20))}); // prettier-ignore
+  main.variable(true).define("y", ["slow"], body);
+  expect(unwrap(await evaluate(main, compile("y"), 1000))).toBe(1);
+  const timing = getTimings().find((t) => t.id === 1)!;
+  expect(timing.runs).toBe(1);
+  expect(timing.last).toBeGreaterThanOrEqual(15);
+  expect(timing.last).toBeLessThan(45);
+});
+
+test("timed records synchronous and throwing bodies", () => {
+  const {body: sync} = timed({id: 2, body: () => 1});
+  const {body: thrown} = timed({id: 3, body: () => { throw new Error("nope"); }}); // prettier-ignore
+  expect(sync()).toBe(1);
+  expect(() => thrown()).toThrow("nope");
+  expect(getTimings().filter((t) => t.id === 2 || t.id === 3).map((t) => t.runs)).toEqual([1, 1]);
 });
 
 test("settle waits for visible variables", async () => {

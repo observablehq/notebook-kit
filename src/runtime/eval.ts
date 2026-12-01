@@ -26,19 +26,181 @@ export type CellError = {
  */
 export async function evaluate(
   main: Module,
-  {body, inputs}: EvalDefinition,
+  definition: EvalDefinition,
   timeout: number
 ): Promise<EvalResult> {
-  let variable: Variable | undefined;
   try {
-    const definition = new Function(`return (${body});`)();
-    variable = main.variable(true).define(inputs, definition);
-    const value = await withTimeout(revalue(main, variable), timeout);
-    return {value: encode(value)};
+    return {value: encode(await evaluateRaw(main, definition, timeout))};
   } catch (error) {
     return {error: encode(error)};
+  }
+}
+
+async function evaluateRaw(main: Module, {body, inputs}: EvalDefinition, timeout: number): Promise<unknown> { // prettier-ignore
+  let variable: Variable | undefined;
+  try {
+    variable = main.variable(true).define(inputs, new Function(`return (${body});`)());
+    return await withTimeout(revalue(main, variable), timeout);
   } finally {
     variable?.delete();
+  }
+}
+
+/** The id of the element that holds a value mounted for a screenshot. */
+export const MOUNT_ID = "observablehq-eval-mount";
+
+/**
+ * Evaluates the given definition and, if its value is a DOM node, displays it
+ * at the end of the notebook (for a screenshot); otherwise throws.
+ */
+export async function mount(main: Module, definition: EvalDefinition, timeout: number): Promise<void> {
+  const value = await evaluateRaw(main, definition, timeout);
+  if (!(value instanceof Node)) throw new Error(`not a DOM node: ${Object.prototype.toString.call(value)}`); // prettier-ignore
+  let root = document.getElementById(MOUNT_ID);
+  if (!root) {
+    root = document.createElement("div");
+    root.id = MOUNT_ID;
+    root.className = "observablehq observablehq--cell";
+    (document.querySelector("main") ?? document.body).appendChild(root);
+  }
+  root.replaceChildren(value);
+}
+
+/** Removes any value mounted for a screenshot. */
+export function unmount(): void {
+  document.getElementById(MOUNT_ID)?.remove();
+}
+
+/** Waits for the images within the given element, such as map tiles, to load. */
+export async function loadImages(selector: string, timeout: number): Promise<void> {
+  const deadline = performance.now() + timeout;
+  while (performance.now() < deadline) {
+    const images = Array.from(document.querySelectorAll<HTMLImageElement>(`${selector} img`));
+    if (images.every((image) => image.complete)) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+export type CellTiming = {
+  /** the cell id */
+  id: number;
+  /** how many times the cell has run */
+  runs: number;
+  /** milliseconds the latest run took, excluding waiting for inputs */
+  last: number;
+  /** milliseconds all runs took */
+  total: number;
+};
+
+const timings = new Map<number, CellTiming>();
+
+/**
+ * Wraps the definition’s body to time it, from when its inputs have resolved
+ * until its returned promise settles. A generator counts only until it’s
+ * created, not until it yields.
+ */
+export function timed<T extends {id: number; body: (...args: never[]) => unknown}>(definition: T): T {
+  const {id, body} = definition;
+  return {
+    ...definition,
+    body: function (this: unknown, ...args: never[]) {
+      let timing = timings.get(id);
+      if (!timing) timings.set(id, (timing = {id, runs: 0, last: 0, total: 0}));
+      const start = performance.now();
+      const done = () => {
+        timing.runs += 1;
+        timing.last = performance.now() - start;
+        timing.total += timing.last;
+      };
+      try {
+        const result = body.apply(this, args);
+        if (result instanceof Promise) result.then(done, done);
+        else done();
+        return result;
+      } catch (error) {
+        done();
+        throw error;
+      }
+    }
+  };
+}
+
+export function getTimings(): CellTiming[] {
+  return Array.from(timings.values());
+}
+
+export type ConsoleMessage = {
+  /** the console method, such as "log" or "warn" */
+  level: string;
+  /** the logged values, formatted */
+  text: string;
+  /** the cell that logged, if known */
+  id?: number;
+};
+
+type CapturedMessage = {level: string; text: string; frame?: {url: string; line: number}};
+
+const messages: CapturedMessage[] = [];
+
+/**
+ * Records console messages logged by cells (including by libraries that cells
+ * call), so notebooks eval can report them. Messages logged outside of cells,
+ * such as Vite’s or the runtime’s for each cell error, are skipped.
+ */
+export function captureConsole(): void {
+  for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+    const original = console[level];
+    console[level] = function (...args: unknown[]) {
+      const frame = findCellFrame(new Error().stack);
+      if (frame) messages.push({level, text: args.map(formatArgument).join(" "), frame});
+      return original.apply(this, args);
+    };
+  }
+}
+
+/** Returns and clears the captured console messages, attributed to cells. */
+export async function drainConsole(): Promise<ConsoleMessage[]> {
+  const drained = messages.splice(0);
+  const modules = new Map<string, Promise<{line: number; id: number}[]>>();
+  return Promise.all(
+    drained.map(async ({level, text, frame}) => {
+      if (!frame) return {level, text};
+      let ranges = modules.get(frame.url);
+      if (!ranges) modules.set(frame.url, (ranges = fetchCellRanges(frame.url)));
+      let id: number | undefined;
+      for (const range of await ranges) if (range.line <= frame.line) id = range.id;
+      return {level, text, id};
+    })
+  );
+}
+
+// The notebook module lists each cell’s definition in order, starting with a
+// line like `    id: 42,` (see renderNotebookModule), so a line number in
+// that module identifies the cell.
+async function fetchCellRanges(url: string): Promise<{line: number; id: number}[]> {
+  const lines = (await (await fetch(url)).text()).split("\n");
+  const ranges: {line: number; id: number}[] = [];
+  lines.forEach((text, i) => {
+    const match = /^ {4}id: (\d+),$/.exec(text);
+    if (match && +match[1] !== ranges.at(-1)?.id) ranges.push({line: i + 1, id: +match[1]});
+  });
+  return ranges;
+}
+
+function findCellFrame(stack = ""): {url: string; line: number} | undefined {
+  for (const match of stack.matchAll(/(https?:\/\/[^\s()]+):(\d+):\d+/g)) {
+    if (/[?&]observable(&|$)/.test(match[1])) return {url: match[1], line: +match[2]};
+  }
+}
+
+function formatArgument(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value instanceof Error) return `${value.name}: ${value.message}`;
+  if (value instanceof Node) return value instanceof Element ? `<${value.tagName.toLowerCase()}>` : String(value.textContent); // prettier-ignore
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
   }
 }
 

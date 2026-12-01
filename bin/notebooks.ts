@@ -13,8 +13,9 @@ switch (command) {
     await run(process.argv.slice(3));
     break;
   }
-  case "eval": {
-    const {default: run} = await import("./eval.js");
+  case "eval":
+  case "screenshot": {
+    const {default: run} = await import(command === "eval" ? "./eval.js" : "./screenshot.js");
     try {
       await run(process.argv.slice(3));
     } catch (error) {
@@ -45,6 +46,7 @@ switch (command) {
   preview      start the preview server
   build        generate a static site
   eval         evaluate expressions in a notebook
+  screenshot   screenshot cells or charts in a notebook
   download     download an Observable Notebook as HTML
   query        run a database query
   help         print usage information
