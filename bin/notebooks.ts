@@ -13,6 +13,16 @@ switch (command) {
     await run(process.argv.slice(3));
     break;
   }
+  case "eval": {
+    const {default: run} = await import("./eval.js");
+    try {
+      await run(process.argv.slice(3));
+    } catch (error) {
+      console.error(error instanceof Error ? `${error.name}: ${error.message}` : error);
+      process.exitCode = 2;
+    }
+    break;
+  }
   case "preview": {
     const {default: run} = await import("./preview.js");
     await run(process.argv.slice(3));
@@ -34,6 +44,7 @@ switch (command) {
 
   preview      start the preview server
   build        generate a static site
+  eval         evaluate expressions in a notebook
   download     download an Observable Notebook as HTML
   query        run a database query
   help         print usage information

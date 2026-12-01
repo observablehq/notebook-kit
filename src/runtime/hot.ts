@@ -1,6 +1,8 @@
 import type {DefineState, Definition} from "./define.js";
 import {undefine} from "./define.js";
-import {define} from "./index.js";
+import type {CellError, EvalDefinition, EvalResult} from "./eval.js";
+import {evaluate, getCellErrors, redefine, settle} from "./eval.js";
+import {define, main} from "./index.js";
 import {mapAssets} from "./stdlib/assets.js";
 import type {FileInfo} from "./stdlib/fileAttachment.js";
 import {registerFile, requireFileRegistration} from "./stdlib/fileAttachment.js";
@@ -147,8 +149,29 @@ export function hot(
   }
 
   update(notebook);
+
+  (globalThis as {__observablehq__?: HotEval}).__observablehq__ = {
+    keys: () => cells.map((cell) => cell.key),
+    settle: (timeout) => settle(main, timeout),
+    errors: getCellErrors,
+    evaluate: (definition, timeout) => evaluate(main, definition, timeout),
+    redefine: (name, definition) => redefine(main, name, definition)
+  };
+
   return update;
 }
+
+/** The hooks notebooks eval uses to query the page, via the preview server. */
+export type HotEval = {
+  /** the keys of the currently-mounted cells, to detect pending updates */
+  keys(): string[];
+  /** waits for every visible variable to settle; returns how many are pending */
+  settle(timeout: number): Promise<number>;
+  /** the errors currently displayed by cells */
+  errors(): CellError[];
+  evaluate(definition: EvalDefinition, timeout: number): Promise<EvalResult>;
+  redefine(name: string, definition: EvalDefinition): void;
+};
 
 function parseHtml(html: string): DocumentFragment {
   const template = document.createElement("template");

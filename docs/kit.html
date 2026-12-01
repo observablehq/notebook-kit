@@ -348,6 +348,21 @@
     notebooks build --root docs --template docs/custom.tmpl -- docs/*.html
     ```
   </script>
+  <script id="92" type="text/markdown">
+    ### Eval
+
+    To read a notebook's values from the command line, run the `eval` command with the notebook and any JavaScript expressions. The expressions see the notebook's top-level variables, and wait for them to resolve, just like a cell. The command prints each value. It prints cell errors to stderr.
+
+    ```sh
+    notebooks eval --root docs docs/index.html 'data.length' 'd3.extent(data, (d) => d.date)'
+    ```
+
+    The notebook runs in a headless browser, so values match what the page shows. This requires [Playwright](https://playwright.dev): run `npm add -D playwright`, then `npx playwright install chromium`.
+
+    With the preview server running in the same root, `eval` reuses its page for that notebook. Cells keep running between calls, and edits to the notebook arrive through hot module replacement. So a call after an edit reruns only the cells that changed. Without a preview server, `eval` starts one for the call.
+
+    Without expressions, `eval` checks the notebook: it waits for every cell, then prints any errors. Pass `--define name=expression` to redefine a variable first, such as an input's value. The redefinition happens on a separate page, so it doesn't affect later calls. Pass `--json` for machine-readable output. The command exits with status 1 if any expression failed.
+  </script>
   <script id="5" type="text/markdown">
     ### Download
 

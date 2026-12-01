@@ -23,6 +23,7 @@ import {Sourcemap} from "../javascript/sourcemap.js";
 import type {TranspiledJavaScript} from "../javascript/transpile.js";
 import {transpile} from "../javascript/transpile.js";
 import {parseTemplate} from "../javascript/template.js";
+import {configureEval} from "./eval.js";
 import type {HotInitialCell} from "../runtime/hot.js";
 import type {FileInfo} from "../runtime/stdlib/fileAttachment.js";
 import {collectAssets} from "../runtime/stdlib/assets.js";
@@ -330,6 +331,16 @@ function observableRender({
     name: "observable",
     configResolved(resolvedConfig) {
       config = resolvedConfig;
+    },
+    configureServer(server) {
+      configureEval(server, async (filename) => {
+        filename = normalizePath(filename);
+        const previous = notebooks.get(filename);
+        if (!previous) return;
+        const input = await readFile(filename, "utf-8");
+        const notebook = await render(input, previous.context, server.environments.client);
+        return notebook.cells.map(({cell, key}) => ({id: cell.id, key, value: cell.value}));
+      });
     },
     buildStart() {
       this.addWatchFile(template);

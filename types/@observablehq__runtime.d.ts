@@ -12,6 +12,7 @@ declare module "@observablehq/runtime" {
     constructor(library?: unknown);
     _builtin: Module;
     _compute(): Promise<void>;
+    _variables: Set<Variable>;
     module(): Module;
   }
   export class Module {
@@ -24,6 +25,7 @@ declare module "@observablehq/runtime" {
     builtin(name: string, inputs: readonly string[], definition: VariableDefinition): Variable;
     define(inputs: readonly string[], definition: VariableDefinition): Variable;
     define(name: string | null, inputs: readonly string[], definition: VariableDefinition): Variable; // prettier-ignore
+    redefine(name: string, inputs: readonly string[], definition: VariableDefinition): Variable;
   }
   export class Variable {
     _module: Module;
@@ -31,6 +33,7 @@ declare module "@observablehq/runtime" {
     _version: number;
     _shadow: Map<string, Variable>;
     _promise: Promise<unknown>;
+    _reachable: boolean;
     _definition: unknown;
     constructor(type: number, module: Module, observer?: ObserverOption, options?: VariableOptions);
     define(inputs: readonly string[], definition: VariableDefinition): Variable;
