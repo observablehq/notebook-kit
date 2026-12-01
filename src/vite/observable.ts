@@ -364,7 +364,15 @@ function observableRender({
         const notebook = await render(input, context, this.environment);
         notebooks.set(path, notebook);
         this.environment.moduleGraph.invalidateModule(module);
-        if (path === filename && notebook.shell === previous.shell) self = module;
+        // The db builtin (and vg, which uses db) only reads the files that were
+        // registered when the page loaded; if they changed, reload the page.
+        if (
+          notebook.cells.some(({transpiled}) => transpiled?.inputs?.some((input) => input === "db" || input === "vg")) && // prettier-ignore
+          JSON.stringify(notebook.files) !== JSON.stringify(previous.files)
+        ) {
+          if (path === filename) continue; // Vite’s default will reload
+          this.environment.hot.send({type: "full-reload", path: `/${relative(config.root, path)}`});
+        } else if (path === filename && notebook.shell === previous.shell) self = module;
       }
 
       // If the notebook itself changed and only its cells changed, update just
