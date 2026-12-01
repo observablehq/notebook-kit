@@ -343,7 +343,8 @@ function observableRender({
           id: cell.id,
           key,
           value: cell.value,
-          outputs: transpiled?.output ? [transpiled.output] : (transpiled?.outputs ?? [])
+          outputs: transpiled?.output ? [transpiled.output] : (transpiled?.outputs ?? []),
+          inputs: transpiled?.inputs ?? []
         }));
       });
     },

@@ -129,6 +129,27 @@ export function getTimings(): CellTiming[] {
   return Array.from(timings.values());
 }
 
+export type CellStatus = {
+  /** static cells (such as plain Markdown) have no variable */
+  status: "static" | "fulfilled" | "rejected" | "pending";
+  /** the error, if rejected */
+  error?: string;
+};
+
+/** Returns the state of a cell’s primary variable, without waiting for it. */
+export async function getStatus(variable: Variable | undefined): Promise<CellStatus> {
+  if (!variable) return {status: "static"};
+  // A settled promise’s callbacks run before the next task, so a timeout only
+  // wins the race if the promise is still pending.
+  return Promise.race([
+    Promise.resolve(variable._promise).then(
+      () => ({status: "fulfilled"}) as const,
+      (error) => ({status: "rejected", error: String(error)}) as const
+    ),
+    new Promise<CellStatus>((resolve) => setTimeout(() => resolve({status: "pending"})))
+  ]);
+}
+
 export type ConsoleMessage = {
   /** the console method, such as "log" or "warn" */
   level: string;

@@ -377,10 +377,28 @@
   <script id="93" type="text/markdown">
     ### Screenshot
 
-    To see a cell's output without a browser, run the `screenshot` command with the notebook and any number of targets. A target is a cell's position, counting from 1, or an expression whose value is a DOM node, such as a chart. The command waits for every cell to settle and for images such as map tiles to load. It then writes a PNG for each target and prints its path. It takes the same options as `eval`.
+    To see a cell's output without a browser, run the `screenshot` command with the notebook and any number of targets. A target is one of:
+
+    - a name the cell defines, such as `chart`
+    - the cell's id, such as `#7`
+    - the cell's position, counting from 1
+    - an expression whose value is a DOM node, such as a chart
+
+    The command waits for every cell to settle and for images such as map tiles to load. It then writes a PNG for each target and prints its path. It takes the same options as `eval`.
 
     ```sh
-    notebooks screenshot docs/index.html 3 'Plot.lineY(data, {x: "date", y: "close"}).plot()' -o shots
+    notebooks screenshot docs/index.html chart '#7' 'Plot.lineY(data, {x: "date", y: "close"}).plot()' -o shots
+    ```
+
+    Names and ids hold up best while you edit, since positions shift when cells move. A cell without a declared id gets one from a hash of its source, so that id changes when you edit the cell. To target a cell that defines no name, such as a chart, declare its id in the notebook, as in `<script id="7" type="module">`, or name its value with `const chart = display(Plot.plot(…))`.
+  </script>
+  <script id="94" type="text/markdown">
+    ### Cells
+
+    To see a notebook's cells as they run, run the `cells` command. It waits for the cells to settle, then lists one line per cell: its position and id, whether it has a value or an error, how long its latest run took, the names it defines (or its first line), and after ← the names it reads from other cells.
+
+    ```sh
+    notebooks cells docs/index.html
     ```
   </script>
   <script id="5" type="text/markdown">

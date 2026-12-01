@@ -107,7 +107,7 @@ ${optionsHelp}
 export async function request(
   notebook: string,
   values: Values,
-  request: Pick<EvalRequest, "expressions" | "screenshots" | "timings">
+  request: Pick<EvalRequest, "expressions" | "screenshots" | "timings" | "cells">
 ): Promise<EvalResponse> {
   const timeout = Number(values.timeout);
   if (!(timeout > 0)) throw new Error(`invalid timeout: ${values.timeout}`);
@@ -173,8 +173,9 @@ function printTimings(timings: NonNullable<EvalResponse["timings"]>): void {
   }
 }
 
-function formatCell(id: number, {index, source}: CellLocation): string {
-  return index ? `cell ${index} \`${source}\`` : `cell ${id}`;
+/** Labels a cell by its position and the name it defines, or else its first line. */
+export function formatCell(id: number, {index, name, source}: CellLocation): string {
+  return index ? `cell ${index} ${name ?? `\`${source}\``}` : `cell ${id}`;
 }
 
 const inspectOptions = {colors: process.stdout.isTTY, depth: 4, maxArrayLength: 100, breakLength: 100}; // prettier-ignore

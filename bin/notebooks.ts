@@ -13,9 +13,10 @@ switch (command) {
     await run(process.argv.slice(3));
     break;
   }
+  case "cells":
   case "eval":
   case "screenshot": {
-    const {default: run} = await import(command === "eval" ? "./eval.js" : "./screenshot.js");
+    const {default: run} = await import(`./${command}.js`);
     try {
       await run(process.argv.slice(3));
     } catch (error) {
@@ -45,6 +46,7 @@ switch (command) {
 
   preview      start the preview server
   build        generate a static site
+  cells        list a notebook’s cells and their state
   eval         evaluate expressions in a notebook
   screenshot   screenshot cells or charts in a notebook
   download     download an Observable Notebook as HTML

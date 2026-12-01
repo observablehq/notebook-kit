@@ -1,7 +1,7 @@
 import type {DefineState, Definition} from "./define.js";
 import {undefine} from "./define.js";
-import type {CellError, CellTiming, ConsoleMessage, EvalDefinition, EvalResult} from "./eval.js";
-import {captureConsole, drainConsole, evaluate, getCellErrors, getTimings} from "./eval.js";
+import type {CellError, CellStatus, CellTiming, ConsoleMessage, EvalDefinition, EvalResult} from "./eval.js"; // prettier-ignore
+import {captureConsole, drainConsole, evaluate, getCellErrors, getStatus, getTimings} from "./eval.js"; // prettier-ignore
 import {loadImages, mount, redefine, settle, timed, unmount} from "./eval.js";
 import {define, main} from "./index.js";
 import {mapAssets} from "./stdlib/assets.js";
@@ -157,6 +157,7 @@ export function hot(
     settle: (timeout) => settle(main, timeout),
     errors: getCellErrors,
     timings: getTimings,
+    statuses: () => Promise.all(cells.map(async ({id, state}) => ({id, ...(await getStatus(state?.variables[0]))}))), // prettier-ignore
     console: drainConsole,
     evaluate: (definition, timeout) => evaluate(main, definition, timeout),
     redefine: (name, definition) => redefine(main, name, definition),
@@ -178,6 +179,8 @@ export type HotEval = {
   errors(): CellError[];
   /** how long each cell has taken to run */
   timings(): CellTiming[];
+  /** whether each mounted cell has a value, an error, or neither yet */
+  statuses(): Promise<({id: number} & CellStatus)[]>;
   /** returns and clears the console messages logged since the last call */
   console(): Promise<ConsoleMessage[]>;
   evaluate(definition: EvalDefinition, timeout: number): Promise<EvalResult>;

@@ -3,7 +3,7 @@ import {resolve} from "node:path";
 import type {Browser, BrowserContext, Page} from "playwright";
 import type {ViteDevServer} from "vite";
 import {transpileJavaScript} from "../javascript/transpile.js";
-import type {CellError, CellTiming, ConsoleMessage, EvalDefinition, EvalResult} from "../runtime/eval.js"; // prettier-ignore
+import type {CellError, CellStatus, CellTiming, ConsoleMessage, EvalDefinition, EvalResult} from "../runtime/eval.js"; // prettier-ignore
 import {MOUNT_ID} from "../runtime/eval.js";
 import type {Encoded} from "../runtime/encode.js";
 import {encode} from "../runtime/encode.js";
@@ -23,6 +23,8 @@ export type EvalRequest = {
   screenshots?: string[];
   /** whether to report how long each cell took */
   timings?: boolean;
+  /** whether to list the notebook’s cells */
+  cells?: boolean;
   /** the page width in pixels; defaults to 1280 */
   width?: number;
   /** whether to render in dark mode */
@@ -33,8 +35,23 @@ export type EvalRequest = {
   timeout?: number;
 };
 
-/** Where a cell is in the notebook: its position, and the first line of its source. */
-export type CellLocation = {index?: number; source?: string};
+/**
+ * Where a cell is in the notebook: its position, the first name it defines
+ * (if any), and the first line of its source.
+ */
+export type CellLocation = {index?: number; name?: string; source?: string};
+
+export type CellSummary = {
+  index: number;
+  id: number;
+  /** the names the cell defines */
+  outputs: string[];
+  /** the names the cell reads that other cells define */
+  inputs: string[];
+  /** milliseconds the cell’s latest run took, if it has run */
+  last?: number;
+  source: string;
+} & CellStatus;
 
 export type FailedRequest = {method: string; url: string; status?: number; error?: string};
 
@@ -57,10 +74,12 @@ export type EvalResponse = {
   pageErrors: string[];
   /** how long each cell took, if requested */
   timings?: (CellTiming & CellLocation)[];
+  /** every cell, if requested */
+  cells?: CellSummary[];
 };
 
 /** A cell of the notebook as currently on disk. */
-export type NotebookCell = {id: number; key: string; value: string; outputs: string[]};
+export type NotebookCell = {id: number; key: string; value: string; outputs: string[]; inputs: string[]}; // prettier-ignore
 
 type PageOptions = Pick<EvalRequest, "width" | "dark" | "har">;
 
@@ -166,7 +185,7 @@ export function configureEval(
   }
 
   async function handle(request: EvalRequest): Promise<EvalResponse> {
-    const {path, expressions = [], define = {}, screenshots = [], timings, width, dark, har, timeout = 30_000} = request; // prettier-ignore
+    const {path, expressions = [], define = {}, screenshots = [], timings, cells: list, width, dark, har, timeout = 30_000} = request; // prettier-ignore
     const filename = resolve(server.config.root, path);
     const definitions = expressions.map(transpileExpression);
     const redefinitions = Object.entries(define).map(([name, value]) => [name, transpileExpression(value)] as const); // prettier-ignore
@@ -177,7 +196,9 @@ export function configureEval(
       const cells = await getCells(filename);
       const locate = (id: number): CellLocation => {
         const index = cells?.findIndex((cell) => cell.id === id) ?? -1;
-        return index < 0 ? {} : {index: index + 1, source: cells![index].value.trim().split("\n")[0]}; // prettier-ignore
+        if (index < 0) return {};
+        const {outputs, value} = cells![index];
+        return {index: index + 1, name: outputs[0], source: firstLine(value)};
       };
       await sync(page, filename, cells, timeout);
       for (const [name, definition] of redefinitions) {
@@ -194,10 +215,10 @@ export function configureEval(
         [definitions as unknown, timeout] as const
       ) as EvalResult[];
 
-      // When checking the whole notebook, or screenshotting it, wait for every
-      // cell; otherwise, the expressions’ inputs have resolved, and the rest
-      // only get a moment.
-      const settleTimeout = expressions.length && !screenshots.length ? Math.min(timeout, 1000) : timeout; // prettier-ignore
+      // When checking, screenshotting or listing the whole notebook, wait for
+      // every cell; otherwise, the expressions’ inputs have resolved, and the
+      // rest only get a moment.
+      const settleTimeout = expressions.length && !screenshots.length && !list ? Math.min(timeout, 1000) : timeout; // prettier-ignore
       const pending = await page.evaluate((timeout) => __observablehq__.settle(timeout), settleTimeout); // prettier-ignore
 
       const shots: EvalResponse["screenshots"] = [];
@@ -218,7 +239,8 @@ export function configureEval(
         console: (await page.evaluate(() => __observablehq__.console())).map((m) => (m.id === undefined ? m : {...m, ...locate(m.id)})), // prettier-ignore
         requests: requests.splice(0),
         pageErrors: pageErrors.splice(0),
-        timings: timings ? (await page.evaluate(() => __observablehq__.timings())).map((t) => ({...t, ...locate(t.id)})) : undefined // prettier-ignore
+        timings: timings ? (await page.evaluate(() => __observablehq__.timings())).map((t) => ({...t, ...locate(t.id)})) : undefined, // prettier-ignore
+        cells: list ? await summarize(page, cells ?? []) : undefined
       };
     } finally {
       if (isolated) await context.close(); // also saves any recording
@@ -252,15 +274,50 @@ export function configureEval(
   });
 }
 
+/** Lists every cell with what it defines and reads, its state, and its latest run time. */
+async function summarize(page: Page, cells: NotebookCell[]): Promise<CellSummary[]> {
+  const statuses = new Map((await page.evaluate(() => __observablehq__.statuses())).map(({id, ...s}) => [id, s])); // prettier-ignore
+  const timings = new Map((await page.evaluate(() => __observablehq__.timings())).map((t) => [t.id, t.last])); // prettier-ignore
+  const defined = new Set(cells.flatMap((cell) => cell.outputs));
+  return cells.map(({id, outputs, inputs, value}, i) => ({
+    index: i + 1,
+    id,
+    outputs,
+    inputs: inputs.filter((name) => defined.has(name)),
+    ...(statuses.get(id) ?? {status: "static"}),
+    last: timings.get(id),
+    source: firstLine(value)
+  }));
+}
+
 /**
- * Screenshots a cell, given its position (such as "3"), or the DOM node
- * returned by an expression, once any images in it (such as map tiles) load.
+ * Returns the cell a screenshot target names, if any: a position (such as
+ * "3"), an id (such as "#3", stable if declared in the notebook), or a name
+ * the cell defines. Other targets are expressions.
+ */
+export function findCell(cells: NotebookCell[], target: string): NotebookCell | undefined {
+  if (/^#\d+$/.test(target)) {
+    const cell = cells.find((cell) => cell.id === +target.slice(1));
+    if (!cell) throw new Error(`no cell with id ${target.slice(1)}`);
+    return cell;
+  }
+  if (/^\d+$/.test(target)) {
+    const cell = cells[+target - 1];
+    if (!cell) throw new Error(`no cell ${target}; the notebook has ${cells.length} cells`);
+    return cell;
+  }
+  if (/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(target)) return cells.find((cell) => cell.outputs.includes(target)); // prettier-ignore
+}
+
+/**
+ * Screenshots a cell, given its position (such as "3") or a name it defines,
+ * or else the DOM node returned by an expression, once any images in it (such
+ * as map tiles) load.
  */
 async function screenshot(page: Page, target: string, cells: NotebookCell[] | undefined, timeout: number): Promise<Buffer> { // prettier-ignore
   let selector: string;
-  if (/^\d+$/.test(target)) {
-    const cell = cells?.[+target - 1];
-    if (!cell) throw new Error(`no cell ${target}; the notebook has ${cells?.length ?? 0} cells`);
+  const cell = findCell(cells ?? [], target);
+  if (cell) {
     selector = `#cell-${cell.id}`;
   } else {
     const definition = transpileExpression(target);
@@ -277,6 +334,10 @@ async function screenshot(page: Page, target: string, cells: NotebookCell[] | un
   } finally {
     if (selector === `#${MOUNT_ID}`) await page.evaluate(() => __observablehq__.unmount());
   }
+}
+
+function firstLine(source: string): string {
+  return source.trim().split("\n")[0];
 }
 
 /** Finds problems without running the notebook: for now, duplicate definitions. */

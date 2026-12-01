@@ -28,7 +28,7 @@ beforeAll(async () => {
   <script type="module">
     oops.nope
   </script>
-  <script type="module">
+  <script id="7" type="module">
     html\`<div style="width: 200px; height: 100px; background: red;">\`
   </script>
 </notebook>`
@@ -114,7 +114,7 @@ test("notebooks eval without expressions checks for errors", {timeout: 60_000}, 
   expect(stdout).toBe("");
   expect(stderr).toBe(
     "cell 4 `oops.nope`: RuntimeError: oops is not defined\n" +
-    "cell 1 `const x = 21;`: console.log: x is 21\n"
+    "cell 1 x: console.log: x is 21\n"
   );
 });
 
@@ -127,13 +127,32 @@ test("notebooks eval reports duplicate definitions", {timeout: 60_000}, async ()
 test("notebooks eval --timings reports each cell", {timeout: 60_000}, async () => {
   const {stdout} = await notebooks("eval", "index.html", "doubled", "--timings");
   expect(stdout).toMatch(/^42\n/);
-  expect(stdout).toMatch(/ms {2}×1 +last +\d+\.\d ms {2}cell 2 `const doubled/);
+  expect(stdout).toMatch(/ms {2}×1 +last +\d+\.\d ms {2}cell 2 doubled$/m);
+});
+
+test("notebooks cells lists each cell", {timeout: 60_000}, async () => {
+  const {stdout, code} = await notebooks("cells", "index.html");
+  expect(code).toBe(1); // cell 4 is rejected
+  const lines = stdout.trimEnd().split("\n");
+  expect(lines[0]).toMatch(/^ {2}1 {2}#\d+ +fulfilled +\d+\.\d ms {2}x$/);
+  expect(lines[1]).toMatch(/^ {2}2 {2}#\d+ +fulfilled +\d+\.\d ms {2}doubled {2}← x$/);
+  expect(lines[3]).toMatch(/^ {2}4 {2}#\d+ +rejected +`oops\.nope`$/); // fails before running, so no time
+  expect(lines[4]).toMatch(/RuntimeError: oops is not defined$/);
+  expect(lines[5]).toMatch(/^ {2}5 {2}#7 +fulfilled +\d+\.\d ms {2}`html`/);
 });
 
 test("notebooks eval --replay serves recorded requests at their time", {timeout: 60_000}, async () => {
   const {stdout, code} = await notebooks("eval", "remote.html", "now", "data", "--replay", join(root, "remote.har")); // prettier-ignore
   expect(code).toBe(0);
   expect(stdout).toBe("now: '2020-01-01T00:00:00.000Z'\ndata: { value: 1 }\n");
+});
+
+test("notebooks screenshot targets cells by name and id", {timeout: 60_000}, async () => {
+  const {stdout, stderr, code} = await notebooks("screenshot", "index.html", "n", "#7", "doubled", "#8", "-o", join(root, "named")); // prettier-ignore
+  expect(code).toBe(1);
+  expect(stdout).toBe(`${join(root, "named", "index-n.png")}\n${join(root, "named", "index-id-7.png")}\n`);
+  expect(stderr).toMatch(/^doubled: Error: cell doubled displays nothing$/m);
+  expect(stderr).toMatch(/^#8: Error: no cell with id 8$/m);
 });
 
 test("notebooks screenshot writes PNGs of cells and nodes", {timeout: 60_000}, async () => {

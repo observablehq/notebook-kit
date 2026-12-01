@@ -21,9 +21,15 @@ export default async function run(args?: string[]): Promise<void> {
     console.log(`usage: notebooks screenshot <notebook> <target…>
 
 Screenshots parts of a notebook running in a headless browser, as PNGs. A
-target is a cell’s position, counting from 1 (as in notebooks eval’s error
-messages), or an expression whose value is a DOM node, such as a chart.
-Waits for every cell to settle and for images such as map tiles to load.
+target is one of:
+
+  - a name a cell defines, such as rainMap
+  - a cell’s id, such as #7; stable across edits if the notebook declares it
+  - a cell’s position, counting from 1, such as 14
+  - an expression whose value is a DOM node, such as a chart
+
+notebooks cells lists each cell’s position, id and names. Waits for every
+cell to settle and for images such as map tiles to load.
 
   -o, --output <path>      where to write; a file for one target, else a directory
 ${optionsHelp}
@@ -41,7 +47,9 @@ ${optionsHelp}
       paths.push(null);
       continue;
     }
-    const name = `${stem}-${/^\d+$/.test(shot.target) ? `cell-${shot.target}` : i + 1}.png`;
+    const {target} = shot;
+    const suffix = /^\d+$/.test(target) ? `cell-${target}` : /^#\d+$/.test(target) ? `id-${target.slice(1)}` : /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(target) ? target : i + 1; // prettier-ignore
+    const name = `${stem}-${suffix}.png`;
     const path = values.output
       ? targets.length === 1 && values.output.endsWith(".png")
         ? values.output
