@@ -1,6 +1,6 @@
 import {fork, spawn} from "node:child_process";
 import {createHash} from "node:crypto";
-import {createWriteStream, existsSync, unlinkSync} from "node:fs";
+import {createWriteStream, existsSync, statSync, unlinkSync} from "node:fs";
 import {mkdir, readFile, stat} from "node:fs/promises";
 import {basename, dirname, join, resolve} from "node:path";
 import {relative} from "node:path/posix";
@@ -28,6 +28,7 @@ import type {FileInfo} from "../runtime/stdlib/fileAttachment.js";
 import {collectAssets} from "../runtime/stdlib/assets.js";
 import {highlight} from "../runtime/stdlib/highlight.js";
 import {MarkdownRenderer} from "../runtime/stdlib/md.js";
+import {resolveSqlFiles} from "./sql.js";
 
 /**
  * A function which performs a per-page transformation of the template HTML.
@@ -226,6 +227,16 @@ function observableRender({
             cell.output = undefined;
           }
         }
+      } else if (mode === "sql" && (cell.database ?? "var:db") === "var:db") {
+        // Register the files read by the query, so db can read them. They are
+        // not dependencies of the cell: when one changes, the page reloads.
+        const dir = dirname(context.filename);
+        const {sql, files: sqlFiles} = await resolveSqlFiles(value, (name) => {
+          const path = join(name.startsWith("/") ? config.root : dir, name);
+          return statSync(path, {throwIfNoEntry: false})?.isFile() === true;
+        });
+        for (const file of sqlFiles) files.add(file);
+        cell.value = sql;
       } else if (isInterpreter(mode)) {
         const {filename: sourcePath} = context;
         const sourceDir = dirname(sourcePath);
