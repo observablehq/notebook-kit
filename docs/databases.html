@@ -47,7 +47,7 @@
     The Postgres (PostgreSQL) driver should also work with Postgres-compatible databases such as ClickHouse, Amazon Redshift, and Google Cloud SQL. Our data connectors are [open-source](https://github.com/observablehq/notebook-kit/tree/main/src/databases) and we welcome contributions of additional database drivers! While you can query OLTP databases, we recommend OLAP databases because fast _ad hoc_ queries greatly accelerate analysis.
   </script>
   <script id="35" type="text/markdown">
-    **How do I query my database?** Insert a new cell, say by clicking the <b>+</b> button between cells. Convert the new cell to SQL by hitting down or <span style="font-family: var(--sans-serif);">⌘4</span>. By default, SQL cells query the default `duckdb` in-memory database. To query a different database, edit the **database** in the cell toolbar, then click ↩︎ or hit <span style="font-family: var(--sans-serif);">return</span>. Then refocus the SQL cell, edit your query, and hit <span style="font-family: var(--sans-serif);">shift-return</span> to run it.
+    **How do I query my database?** Insert a new cell, say by clicking the <b>+</b> button between cells. Convert the new cell to SQL by hitting down or <span style="font-family: var(--sans-serif);">⌘4</span>. By default, SQL cells query `db`, an in-memory DuckDB-Wasm database that runs in the browser and contains the notebook’s files (see below). To query a different database, such as `duckdb`, edit the **database** in the cell toolbar, then click ↩︎ or hit <span style="font-family: var(--sans-serif);">return</span>. Then refocus the SQL cell, edit your query, and hit <span style="font-family: var(--sans-serif);">shift-return</span> to run it.
   </script>
   <script id="36" type="application/sql" pinned="" database="duckdb">
     SELECT 1 + 2
@@ -158,6 +158,15 @@
   </script>
   <script id="42" type="text/markdown">
     **What about custom database clients and DuckDB-Wasm?** If you specify a SQL's database using `var:` (such as `var:db`), you can then provide a custom database client of the given name (such as `db`) that runs in the browser. This feature is most often used with `DuckDBClient` (DuckDB-Wasm), but you can provide any object that exposes a `sql` tagged template literal.
+  </script>
+  <script id="68" type="text/markdown">
+    **How do I query local files?** SQL cells on the default database, `var:db`, query `db`, a DuckDB-Wasm database that runs in the browser and contains the notebook’s files. Refer to a file with a string literal, relative to the notebook:
+
+    ```sql
+    SELECT * FROM 'data/sales.csv'
+    ```
+
+    Notebook Kit finds the files read by such queries (in `FROM` clauses, or as the first argument of a table function such as `read_csv`) and includes them in the built site. This requires the DuckDB driver, `@duckdb/node-api` (see below). In preview, editing a file updates the query results.
   </script>
   <script id="10" type="text/markdown">
     **How do I use databases with Notebook Kit?** Database drivers come bundled with Observable Desktop, but with the exception of SQLite are not installed by default with Notebook Kit. Database drivers are instead marked as optional peer dependencies, and you must install them yourself.
