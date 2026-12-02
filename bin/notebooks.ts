@@ -25,6 +25,18 @@ switch (command) {
     }
     break;
   }
+  case "login":
+  case "push":
+  case "pull": {
+    const sync = await import("./sync.js");
+    try {
+      await sync[command](process.argv.slice(3));
+    } catch (error) {
+      console.error(error instanceof Error ? `${error.name}: ${error.message}` : error);
+      process.exitCode = 2;
+    }
+    break;
+  }
   case "preview": {
     const {default: run} = await import("./preview.js");
     await run(process.argv.slice(3));
@@ -50,6 +62,9 @@ switch (command) {
   eval         evaluate expressions in a notebook
   screenshot   screenshot cells or charts in a notebook
   download     download an Observable Notebook as HTML
+  login        sign in to Observable, for push and pull
+  push         upload a notebook to Observable
+  pull         download a notebook from Observable, replacing the local file
   query        run a database query
   help         print usage information
   version      print the version

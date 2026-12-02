@@ -410,6 +410,23 @@
     notebooks download https://observablehq.com/@d3/bar-chart > docs/bar-chart.html
     ```
   </script>
+  <script id="95" type="text/markdown">
+    ### Push and pull
+
+    To keep a local notebook and a notebook on Observable in step, sign in once with `login`, then run `push` and `pull`.
+
+    ```sh
+    notebooks login
+    notebooks push docs/index.html
+    notebooks pull docs/index.html
+    ```
+
+    The first `push` creates a private notebook, prints its URL, and records its id and version in `.observable/sync.json` next to the notebook. It also adds an `id` attribute to each cell that lacks one, so that an edited cell keeps its identity. Later pushes edit the same notebook. A push fails if someone edited the notebook on Observable since the last sync; `--force` overwrites their edits.
+
+    `pull` replaces the local file with the notebook from Observable, rewritten in the canonical format. To start from an existing notebook, pass its URL: `notebooks pull docs/chart.html https://observablehq.com/d/…`. A pull fails if the local file changed since the last sync; `--force` discards those changes.
+
+    The round trip is lossy. Observable has no data loader cells, so a notebook with Node, Python or R cells can't be pushed. A cell's `format` and the notebook's `readonly` attribute stay local. Observable's file attachments don't come down in a pull.
+  </script>
   <script id="76" type="text/markdown">
     ### Query
 
