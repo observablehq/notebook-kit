@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type {SerializableQueryResult} from "../../databases/index.js";
 import {hash, nameHash} from "../../lib/hash.js";
+import type {FileAttachment} from "./fileAttachment.js";
 
-/** A serializable value that can be interpolated into a query. */
+/** @deprecated Use unknown instead. */
 export type QueryParam = any;
 
 /** @see https://observablehq.com/@observablehq/database-client-specification#%C2%A71 */
-export type QueryResult = Record<string, any>[] & {schema: ColumnSchema[]; date: Date};
+export type QueryResult = Record<string, any>[] & ({schema: ColumnSchema[]; date: Date} | ({columns: string[]})); // prettier-ignore
 
 /** @see https://observablehq.com/@observablehq/database-client-specification#%C2%A72.2 */
 export interface ColumnSchema {
@@ -42,7 +43,8 @@ export interface QueryOptions extends QueryOptionsSpec {
 export interface DatabaseClient {
   readonly name: string;
   readonly options: QueryOptions;
-  sql(strings: readonly string[], ...params: QueryParam[]): Promise<QueryResult>;
+  readonly dialect?: string;
+  sql(strings: readonly string[], ...params: unknown[]): Promise<QueryResult>;
 }
 
 export const DatabaseClient = (name: string, options?: QueryOptionsSpec): DatabaseClient => {
@@ -65,15 +67,53 @@ class DatabaseClientImpl implements DatabaseClient {
       options: {value: options, enumerable: true}
     });
   }
-  async sql(strings: readonly string[], ...params: QueryParam[]): Promise<QueryResult> {
+  async sql(strings: readonly string[], ...params: unknown[]): Promise<QueryResult> {
     const path = await this.cachePath(strings, ...params);
     const response = await fetch(path);
     if (!response.ok) throw new Error(`failed to fetch: ${path}`);
     return await response.json().then(revive);
   }
-  async cachePath(strings: readonly string[], ...params: QueryParam[]): Promise<string> {
+  async cachePath(strings: readonly string[], ...params: unknown[]): Promise<string> {
     return `.observable/cache/${await nameHash(this.name)}-${await hash(strings, ...params)}.json`;
   }
+}
+
+async function of(source: unknown, name: string): Promise<{sql: DatabaseClient["sql"]}> {
+  return isDatabaseClient(source)
+    ? source
+    : isDuckDBFile(source)
+      ? source.duckdb()
+      : isSqliteFile(source)
+        ? source.sqlite()
+        : (await import("./duckdb.js")).DuckDBClient.of({[name]: source});
+}
+
+function isDatabaseClient(source: unknown): source is DatabaseClient {
+  return (
+    source != null &&
+    typeof source === "object" &&
+    "sql" in source &&
+    typeof source["sql"] === "function"
+  );
+}
+
+function isDuckDBFile(source: unknown): source is FileAttachment {
+  return (
+    source != null &&
+    typeof source === "object" &&
+    "name" in source &&
+    typeof source.name === "string" &&
+    /\.duckdb$/i.test(source.name)
+  );
+}
+
+function isSqliteFile(source: unknown): source is FileAttachment {
+  return (
+    source != null &&
+    typeof source === "object" &&
+    "mimeType" in source &&
+    (source.mimeType === "application/vnd.sqlite3" || source.mimeType === "application/x-sqlite3")
+  );
 }
 
 function revive({rows, schema, date, ...meta}: SerializableQueryResult): QueryResult {
@@ -107,6 +147,7 @@ function asDate(value: string): Date {
   return new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?$/.test(value) ? value + "Z" : value);
 }
 
+DatabaseClient.of = of;
 DatabaseClient.revive = revive;
 DatabaseClient.prototype = DatabaseClientImpl.prototype; // instanceof
 Object.defineProperty(DatabaseClientImpl, "name", {value: "DatabaseClient"}); // prevent mangling

@@ -1,8 +1,11 @@
 import type {Cell} from "../lib/notebook.js";
 import {toCell} from "../lib/notebook.js";
+import {normalize} from "../lib/path.js";
 import {rewriteFileExpressions} from "./files.js";
+import type {ImportOptions} from "./imports.js";
 import {hasImportDeclaration} from "./imports.js";
 import {rewriteImportDeclarations, rewriteImportExpressions} from "./imports.js";
+import {rewriteJSX} from "./jsx.js";
 import {transpileObservable} from "./observable.js";
 import type {JavaScriptCell} from "./parse.js";
 import {parseJavaScript} from "./parse.js";
@@ -31,14 +34,14 @@ export type TranspiledJavaScript = {
   databases?: Set<string>;
   /** the names of any referenced secrets */
   secrets?: Set<string>;
+  /** the module specifiers of any (statically analyzable) imports */
+  imports?: Set<string>;
 };
 
-export type TranspileOptions = {
-  /** If true, resolve local imports paths relative to document.baseURI. */
-  resolveLocalImports?: boolean;
+export interface TranspileOptions extends ImportOptions {
   /** If true, resolve file using import.meta.url (so Vite treats it as an asset). */
   resolveFiles?: boolean;
-};
+}
 
 /** @deprecated */
 export function transpile(
@@ -65,28 +68,27 @@ export function transpile(
   const transpiled =
     mode === "ts"
       ? transpileTypeScript(input, options)
-      : mode === "ojs"
+      : mode === "tsx"
+        ? transpileTypeScript(input, options, "tsx")
+        : mode === "ojs"
         ? transpileObservable(input, options)
         : mode !== "js"
           ? transpileJavaScript(transpileTemplate(cell), options)
           : transpileJavaScript(input, options);
-  if (transpiled.output === undefined) transpiled.output = cell.output;
+  if (mode !== "ts" && mode !== "tsx" && mode !== "js" && mode !== "ojs") transpiled.output = cell.output;
   if (cell.hidden) transpiled.autodisplay = false;
-  else if (mode !== "js" && mode !== "ts" && mode !== "ojs") {
-    transpiled.autodisplay = !!input;
-    transpiled.autoview = mode === "sql" && transpiled.autodisplay && !!transpiled.output;
-    if (transpiled.autoview) transpiled.output = `viewof$${transpiled.output}`;
-  }
   return transpiled;
 }
 
 export function transpileTypeScript(
   input: string,
-  options?: TranspileOptions
+  options?: TranspileOptions,
+  dialect: "ts" | "tsx" = "ts"
 ): TranspiledJavaScript {
-  const cell = parseJavaScript(input, "ts");
+  const cell = parseJavaScript(input, dialect);
   const output = new Sourcemap(input);
   stripTypes(cell, output);
+  if (dialect === "tsx") rewriteJSX(cell.body, output);
   return transpileCell(cell, output, options);
 }
 
@@ -109,8 +111,8 @@ function transpileCell(
   if (hasImportDeclaration(cell.body)) async = true;
   const outputs = Array.from(new Set(cell.declarations?.map((r) => r.name)));
   output.trim();
-  rewriteImportDeclarations(output, cell.body, inputs, options);
-  rewriteImportExpressions(output, cell.body, options);
+  const importDeclarations = rewriteImportDeclarations(output, cell.body, inputs, options);
+  const importExpressions = rewriteImportExpressions(output, cell.body, options);
   if (options?.resolveFiles) rewriteFileExpressions(output, cell.body);
   if (cell.expression) output.insertLeft(0, `return (\n`);
   output.insertLeft(0, `${async ? "async " : ""}(${inputs.map(deat)}) => {\n`);
@@ -119,10 +121,11 @@ function transpileCell(
   output.insertRight(output.length, "\n}");
   const body = String(output);
   const autodisplay = cell.expression && !(inputs.includes("display") || inputs.includes("view"));
-  const files = new Set(cell.files.map((f) => f.argument));
+  const files = new Set(cell.files.map((f) => normalize(f.argument)));
   const databases = new Set(cell.databases.map((f) => f.argument));
   const secrets = new Set(cell.secrets.map((f) => f.argument));
-  return {body, inputs, outputs, autodisplay, files, databases, secrets};
+  const imports = new Set([...importDeclarations, ...importExpressions]);
+  return {body, inputs, outputs, autodisplay, files, databases, secrets, imports};
 }
 
 function deat(input: string): string {

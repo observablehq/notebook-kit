@@ -8,8 +8,8 @@ exports[`erases ambient TypeScript declarations 1`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -23,8 +23,8 @@ exports[`erases ambient TypeScript declarations 2`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -38,8 +38,8 @@ exports[`erases ambient TypeScript declarations 3`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -133,10 +133,10 @@ x;
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "x",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -150,10 +150,10 @@ obj.value;
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "obj",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -167,10 +167,10 @@ exports[`strips TypeScript type syntax 3`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "value",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -184,10 +184,10 @@ identity(42);
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "identity",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -201,8 +201,8 @@ new Map();
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -217,8 +217,8 @@ return {f};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "f",
   ],
@@ -235,8 +235,8 @@ return {v};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "v",
   ],
@@ -253,8 +253,8 @@ return {obj};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "obj",
   ],
@@ -271,10 +271,10 @@ return {A};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "B",
   ],
-  "output": undefined,
   "outputs": [
     "A",
   ],
@@ -292,8 +292,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -309,11 +309,11 @@ x + y
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "x",
     "y",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -329,10 +329,10 @@ await z
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "z",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -348,10 +348,10 @@ display(1), display(2)
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "display",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -366,8 +366,8 @@ return {x,y};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "x",
     "y",
@@ -384,11 +384,11 @@ x + y;
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "x",
     "y",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -402,10 +402,10 @@ await z;
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "z",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -424,8 +424,10 @@ return {data};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://example.com",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "data",
   ],
@@ -439,7 +441,7 @@ exports[`transpiles Observable JavaScript dynamic imports 1`] = `
   "automutable": false,
   "autoview": false,
   "body": "function(){return(
-import("https://cdn.jsdelivr.net/npm/d3/+esm")
+import("https://esm.sh/d3")
 )}",
   "databases": Set {},
   "files": Set {},
@@ -455,7 +457,7 @@ exports[`transpiles Observable JavaScript dynamic imports 2`] = `
   "automutable": false,
   "autoview": false,
   "body": "function(){return(
-import("https://cdn.jsdelivr.net/npm/d3@7/+esm")
+import("https://esm.sh/d3@7")
 )}",
   "databases": Set {},
   "files": Set {},
@@ -471,7 +473,7 @@ exports[`transpiles Observable JavaScript dynamic imports 3`] = `
   "automutable": false,
   "autoview": false,
   "body": "function(){return(
-import("https://cdn.jsdelivr.net/npm/@observablehq/plot/+esm")
+import("https://esm.sh/@observablehq/plot")
 )}",
   "databases": Set {},
   "files": Set {},
@@ -487,7 +489,7 @@ exports[`transpiles Observable JavaScript dynamic imports 4`] = `
   "automutable": false,
   "autoview": false,
   "body": "function(){return(
-import("https://cdn.jsdelivr.net/npm/lodash/fp/+esm")
+import("https://esm.sh/lodash/fp")
 )}",
   "databases": Set {},
   "files": Set {},
@@ -503,7 +505,7 @@ exports[`transpiles Observable JavaScript dynamic imports 5`] = `
   "automutable": false,
   "autoview": false,
   "body": "function(){return(
-import("https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/controls/OrbitControls.js/+esm")
+import("https://esm.sh/three@0.150.1/examples/jsm/controls/OrbitControls.js")
 )}",
   "databases": Set {},
   "files": Set {},
@@ -519,7 +521,7 @@ exports[`transpiles Observable JavaScript dynamic imports 6`] = `
   "automutable": false,
   "autoview": false,
   "body": "function(){return(
-import("https://cdn.jsdelivr.net/npm/leaflet/dist/leaflet.css")
+import("https://esm.sh/leaflet/dist/leaflet.css")
 )}",
   "databases": Set {},
   "files": Set {},
@@ -544,10 +546,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -570,10 +574,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -596,10 +602,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -622,10 +630,12 @@ return {red};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "red",
   ],
@@ -649,10 +659,12 @@ return {color,viewof$color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
     "viewof$color",
@@ -676,10 +688,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -702,10 +716,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -728,10 +744,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -754,10 +772,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -780,10 +800,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -806,10 +828,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -832,10 +856,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3@173",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -859,10 +885,12 @@ return {foo,mutable$foo};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "foo",
     "mutable$foo",
@@ -887,10 +915,12 @@ return {bar,mutable$bar};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "bar",
     "mutable$bar",
@@ -916,10 +946,12 @@ return {figure,rotation,viewof$rotation};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:@rreusser/drawing-3d-objects-with-svg",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "figure",
     "rotation",
@@ -946,15 +978,341 @@ return {figure,rot,viewof$rot};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:@rreusser/drawing-3d-objects-with-svg",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "figure",
     "rot",
     "viewof$rot",
   ],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles Observable JavaScript mutable declarations and references 1`] = `
+{
+  "autodisplay": true,
+  "automutable": true,
+  "autoview": false,
+  "body": "function mutable$foo(){return(
+42
+)}",
+  "databases": Set {},
+  "files": Set {},
+  "inputs": [],
+  "output": "initial foo",
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles Observable JavaScript mutable declarations and references 2`] = `
+{
+  "autodisplay": true,
+  "automutable": false,
+  "autoview": false,
+  "body": "function(mutable$foo){return(
+mutable$foo.value++
+)}",
+  "databases": Set {},
+  "files": Set {},
+  "inputs": [
+    "mutable$foo",
+  ],
+  "output": undefined,
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles Observable JavaScript viewof declarations and references 1`] = `
+{
+  "autodisplay": true,
+  "automutable": false,
+  "autoview": true,
+  "body": "function viewof$foo(Inputs){return(
+Inputs.range()
+)}",
+  "databases": Set {},
+  "files": Set {},
+  "inputs": [
+    "Inputs",
+  ],
+  "output": "viewof$foo",
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles Observable JavaScript viewof declarations and references 2`] = `
+{
+  "autodisplay": true,
+  "automutable": false,
+  "autoview": false,
+  "body": "function(viewof$foo){return(
+viewof$foo.value
+)}",
+  "databases": Set {},
+  "files": Set {},
+  "inputs": [
+    "viewof$foo",
+  ],
+  "output": undefined,
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles SQL cells 1`] = `
+{
+  "autodisplay": true,
+  "body": "async (DatabaseClient,db) => {
+return (
+(await DatabaseClient.of(db, "db")).sql\`SELECT 1 + 2\`
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "DatabaseClient",
+    "db",
+  ],
+  "output": undefined,
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles SQL cells 2`] = `
+{
+  "autodisplay": true,
+  "body": "async (DatabaseClient,db) => {
+return (
+(await DatabaseClient.of(db, "db")).sql\`SELECT 1 + 2\`
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "DatabaseClient",
+    "db",
+  ],
+  "output": "three",
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles SQL cells 3`] = `
+{
+  "autodisplay": false,
+  "body": "async (DatabaseClient,db) => {
+return (
+(await DatabaseClient.of(db, "db")).sql\`SELECT 1 + 2\`
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "DatabaseClient",
+    "db",
+  ],
+  "output": "three",
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX expressions 1`] = `
+{
+  "autodisplay": true,
+  "body": "(a,JSX) => {
+return (
+JSX.jsx("div", {"className": "x", children: a})
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "a",
+    "JSX",
+  ],
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX expressions 2`] = `
+{
+  "autodisplay": true,
+  "body": "(Foo,x,JSX) => {
+return (
+JSX.jsx(Foo, {"bar": x})
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "Foo",
+    "x",
+    "JSX",
+  ],
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX expressions 3`] = `
+{
+  "autodisplay": true,
+  "body": "(xs,JSX) => {
+return (
+JSX.jsx(JSX.Fragment, {children: xs.map((x) => JSX.jsx("li", {children: x}, x))})
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "xs",
+    "JSX",
+  ],
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX object literal expressions 1`] = `
+{
+  "autodisplay": true,
+  "body": "(JSX) => {
+return (
+{a: 1, b: JSX.jsx("p", {})}
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "JSX",
+  ],
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX object literal expressions 2`] = `
+{
+  "autodisplay": true,
+  "body": "(JSX) => {
+return (
+// comment
+{a: JSX.jsx("p", {})} /* comment */
+)
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "JSX",
+  ],
+  "outputs": [],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX programs 1`] = `
+{
+  "autodisplay": false,
+  "body": "(a,JSX) => {
+const el = JSX.jsx("p", {children: a});
+return {el};
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "a",
+    "JSX",
+  ],
+  "outputs": [
+    "el",
+  ],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX programs 2`] = `
+{
+  "autodisplay": false,
+  "body": "(JSX) => {
+function Hello({name}) { return JSX.jsx("b", {children: name}); }
+return {Hello};
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {},
+  "inputs": [
+    "JSX",
+  ],
+  "outputs": [
+    "Hello",
+  ],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX programs 3`] = `
+{
+  "autodisplay": false,
+  "body": "async (JSX) => {
+const {Button} = await import("https://esm.sh/ui").then((module) => {
+  if (!("Button" in module)) throw new SyntaxError(\`export 'Button' not found\`);
+  return module;
+});
+
+const b = JSX.jsx(Button, {});
+return {Button,b};
+}",
+  "databases": Set {},
+  "files": Set {},
+  "imports": Set {
+    "npm:ui",
+  },
+  "inputs": [
+    "JSX",
+  ],
+  "outputs": [
+    "Button",
+    "b",
+  ],
+  "secrets": Set {},
+}
+`;
+
+exports[`transpiles TSX with top-level await and file attachments 1`] = `
+{
+  "autodisplay": true,
+  "body": "async (FileAttachment,JSX) => {
+return (
+JSX.jsx("pre", {children: await FileAttachment(new URL("a.txt", import.meta.url).href).text()})
+)
+}",
+  "databases": Set {},
+  "files": Set {
+    "a.txt",
+  },
+  "imports": Set {},
+  "inputs": [
+    "FileAttachment",
+    "JSX",
+  ],
+  "outputs": [],
   "secrets": Set {},
 }
 `;
@@ -968,8 +1326,8 @@ return {Foo};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "Foo",
   ],
@@ -987,8 +1345,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1004,8 +1362,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1021,8 +1379,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1038,8 +1396,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1055,8 +1413,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1072,8 +1430,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1089,8 +1447,8 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1105,8 +1463,8 @@ return {foo};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "foo",
   ],
@@ -1118,7 +1476,7 @@ exports[`transpiles TypeScript imports 1`] = `
 {
   "autodisplay": false,
   "body": "async () => {
-const {foo} = await import("https://cdn.jsdelivr.net/npm/bar/+esm").then((module) => {
+const {foo} = await import("https://esm.sh/bar").then((module) => {
   if (!("foo" in module)) throw new SyntaxError(\`export 'foo' not found\`);
   return module;
 });
@@ -1127,8 +1485,10 @@ return {foo};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:bar",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "foo",
   ],
@@ -1140,13 +1500,15 @@ exports[`transpiles TypeScript imports 2`] = `
 {
   "autodisplay": false,
   "body": "async () => {
-const {} = await import("https://cdn.jsdelivr.net/npm/bar/+esm");
+const {} = await import("https://esm.sh/bar");
 
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:bar",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1160,8 +1522,8 @@ exports[`transpiles TypeScript imports 3`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1180,8 +1542,10 @@ return {data};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://example.com",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "data",
   ],
@@ -1198,8 +1562,8 @@ return {x,y};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "x",
     "y",
@@ -1216,11 +1580,11 @@ x + (y);
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "x",
     "y",
   ],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1234,8 +1598,8 @@ exports[`transpiles TypeScript programs 3`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1250,8 +1614,8 @@ return {sum};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "sum",
   ],
@@ -1267,8 +1631,8 @@ exports[`transpiles TypeScript programs 5`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1282,8 +1646,8 @@ exports[`transpiles TypeScript programs 6`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1298,8 +1662,8 @@ return {Dict};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "Dict",
   ],
@@ -1316,10 +1680,10 @@ return {C};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "display",
   ],
-  "output": undefined,
   "outputs": [
     "C",
   ],
@@ -1335,8 +1699,8 @@ exports[`transpiles TypeScript statements 1`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1350,8 +1714,8 @@ exports[`transpiles TypeScript statements 2`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1365,8 +1729,8 @@ exports[`transpiles TypeScript statements 3`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1380,8 +1744,8 @@ exports[`transpiles TypeScript statements 4`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1395,8 +1759,8 @@ exports[`transpiles TypeScript statements 5`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1410,8 +1774,8 @@ exports[`transpiles TypeScript statements 6`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1421,13 +1785,15 @@ exports[`transpiles dynamic npm: imports 1`] = `
 {
   "autodisplay": false,
   "body": "async () => {
-const d3 = await import("https://cdn.jsdelivr.net/npm/d3/+esm");
+const d3 = await import("https://esm.sh/d3");
 return {d3};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:d3",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "d3",
   ],
@@ -1443,8 +1809,8 @@ exports[`transpiles empty cells 1`] = `
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1453,12 +1819,12 @@ exports[`transpiles empty cells 1`] = `
 exports[`transpiles empty cells 2`] = `
 {
   "autodisplay": false,
-  "autoview": false,
   "body": "() => {
 
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
   "output": undefined,
   "outputs": [],
@@ -1469,12 +1835,12 @@ exports[`transpiles empty cells 2`] = `
 exports[`transpiles empty cells 3`] = `
 {
   "autodisplay": false,
-  "autoview": false,
   "body": "() => {
 
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
   "output": undefined,
   "outputs": [],
@@ -1485,12 +1851,12 @@ exports[`transpiles empty cells 3`] = `
 exports[`transpiles empty cells 4`] = `
 {
   "autodisplay": false,
-  "autoview": false,
   "body": "() => {
 
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
   "output": undefined,
   "outputs": [],
@@ -1501,12 +1867,12 @@ exports[`transpiles empty cells 4`] = `
 exports[`transpiles empty cells 5`] = `
 {
   "autodisplay": false,
-  "autoview": false,
   "body": "() => {
 
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [],
   "output": undefined,
   "outputs": [],
@@ -1519,13 +1885,15 @@ exports[`transpiles import.meta.resolve 1`] = `
   "autodisplay": true,
   "body": "() => {
 return (
-"https://cdn.jsdelivr.net/npm/d3/+esm"
+"https://esm.sh/d3"
 )
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:d3",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1541,8 +1909,10 @@ new URL("./test", document.baseURI).href
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "./test",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1558,8 +1928,10 @@ return (
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "./test",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1568,7 +1940,6 @@ return (
 exports[`transpiles node cells 1`] = `
 {
   "autodisplay": true,
-  "autoview": false,
   "body": "(Interpreter) => {
 return (
 Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`Node $\\{process.version}\\\`);\`).then((file) => file.arrayBuffer())
@@ -1576,6 +1947,7 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "Interpreter",
   ],
@@ -1588,7 +1960,6 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 exports[`transpiles node cells 2`] = `
 {
   "autodisplay": true,
-  "autoview": false,
   "body": "(Interpreter) => {
 return (
 Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`Node \\\\$\\{process.version}\\\`);\`).then((file) => file.arrayBuffer())
@@ -1596,6 +1967,7 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "Interpreter",
   ],
@@ -1608,7 +1980,6 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 exports[`transpiles node cells 3`] = `
 {
   "autodisplay": true,
-  "autoview": false,
   "body": "(Interpreter) => {
 return (
 Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`Node \\\\\\\\$\\{process.version}\\\`);\`).then((file) => file.arrayBuffer())
@@ -1616,6 +1987,7 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "Interpreter",
   ],
@@ -1628,7 +2000,6 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 exports[`transpiles node cells 4`] = `
 {
   "autodisplay": true,
-  "autoview": false,
   "body": "(Interpreter) => {
 return (
 Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`Node $\\\\{process.version}\\\`);\`).then((file) => file.arrayBuffer())
@@ -1636,6 +2007,7 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "Interpreter",
   ],
@@ -1648,7 +2020,6 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 exports[`transpiles node cells 5`] = `
 {
   "autodisplay": true,
-  "autoview": false,
   "body": "(Interpreter) => {
 return (
 Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`Node \\\\$\\\\{process.version}\\\`);\`).then((file) => file.arrayBuffer())
@@ -1656,6 +2027,7 @@ Interpreter("node", {id: -1, format: "buffer"}).run(\`process.stdout.write(\\\`N
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {},
   "inputs": [
     "Interpreter",
   ],
@@ -1680,10 +2052,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://api.observablehq.com/d/2d6bf7be248d66f3.js?v=4",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -1706,10 +2080,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://api.observablehq.com/d/2d6bf7be248d66f3@173.js?v=4",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -1732,10 +2108,12 @@ return {Scrubber};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://api.observablehq.com/@mbostock/scrubber.js?v=4",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "Scrubber",
   ],
@@ -1758,10 +2136,12 @@ return {Scrubber};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://api.observablehq.com/@mbostock/scrubber@255.js?v=4",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "Scrubber",
   ],
@@ -1784,10 +2164,12 @@ return {viewof$rotation};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "https://api.observablehq.com/@rreusser/drawing-3d-objects-with-svg.js?v=4",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "viewof$rotation",
   ],
@@ -1799,14 +2181,16 @@ exports[`transpiles static npm: imports 1`] = `
 {
   "autodisplay": false,
   "body": "async () => {
-const d3 = await import("https://cdn.jsdelivr.net/npm/d3/+esm");
+const d3 = await import("https://esm.sh/d3");
 
 return {d3};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:d3",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "d3",
   ],
@@ -1818,7 +2202,7 @@ exports[`transpiles static npm: imports 2`] = `
 {
   "autodisplay": false,
   "body": "async () => {
-const {default: _} = await import("https://cdn.jsdelivr.net/npm/lodash/+esm").then((module) => {
+const {default: _} = await import("https://esm.sh/lodash").then((module) => {
   if (!("default" in module)) throw new SyntaxError(\`export 'default' not found\`);
   return module;
 });
@@ -1827,8 +2211,10 @@ return {_};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:lodash",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [
     "_",
   ],
@@ -1840,13 +2226,16 @@ exports[`transpiles static npm: imports 3`] = `
 {
   "autodisplay": false,
   "body": "async () => {
-const [{}, {}] = await Promise.all([import("https://cdn.jsdelivr.net/npm/d3/+esm"), import("https://cdn.jsdelivr.net/npm/isoformat/+esm")]);
+const [{}, {}] = await Promise.all([import("https://esm.sh/d3"), import("https://esm.sh/isoformat")]);
 
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "npm:d3",
+    "npm:isoformat",
+  },
   "inputs": [],
-  "output": undefined,
   "outputs": [],
   "secrets": Set {},
 }
@@ -1867,10 +2256,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -1893,10 +2284,12 @@ return {color};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:2d6bf7be248d66f3@173",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "color",
   ],
@@ -1919,10 +2312,12 @@ return {Scrubber};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:@mbostock/scrubber",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "Scrubber",
   ],
@@ -1945,10 +2340,12 @@ return {Scrubber};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:@mbostock/scrubber@255",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "Scrubber",
   ],
@@ -1971,10 +2368,12 @@ return {viewof$rotation};
 }",
   "databases": Set {},
   "files": Set {},
+  "imports": Set {
+    "observable:@rreusser/drawing-3d-objects-with-svg",
+  },
   "inputs": [
     "@variable",
   ],
-  "output": undefined,
   "outputs": [
     "viewof$rotation",
   ],

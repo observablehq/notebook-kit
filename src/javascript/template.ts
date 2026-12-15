@@ -131,11 +131,25 @@ function getPrefix(cell: Cell): string {
           : cell.mode;
 }
 
-function getSqlPrefix(cell: Cell): string {
+function getDatabase(cell: Cell): string {
   const {id, database = "var:db", since} = cell;
-  return database.startsWith("var:")
-    ? `${database.slice("var:".length)}.sql`
-    : `DatabaseClient(${JSON.stringify(database)}, {id: ${id}${since === undefined ? "" : `, since: ${JSON.stringify(since)}`}}).sql`;
+  if (database.startsWith("var:")) {
+    const name = database.slice("var:".length);
+    return `(await DatabaseClient.of(${name}, ${JSON.stringify(name)}))`;
+  }
+  if (database.startsWith("file:")) {
+    const name = database.slice("file:".length);
+    return `(await DatabaseClient.of(FileAttachment(${JSON.stringify(name)})))`;
+  }
+  return `DatabaseClient(${JSON.stringify(database)}, {id: ${id}${since === undefined ? "" : `, since: ${JSON.stringify(since)}`}})`;
+}
+
+function getSqlPrefix(cell: Cell): string {
+  return `${getDatabase(cell)}.sql`;
+}
+
+function getSqlViewSuffix(cell: Cell): string {
+  return `.bind(${getDatabase(cell)})`;
 }
 
 function getInterpreterPrefix(cell: Cell): string {
@@ -144,8 +158,8 @@ function getInterpreterPrefix(cell: Cell): string {
 }
 
 function getSuffix(cell: Cell): string {
-  return cell.mode === "sql" && !cell.hidden
-    ? ".then(Inputs.table)"
+  return cell.mode === "sql.view"
+    ? getSqlViewSuffix(cell)
     : isInterpreter(cell.mode)
       ? getInterpreterSuffix(cell)
       : "";

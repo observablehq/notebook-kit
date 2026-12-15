@@ -1,6 +1,7 @@
 import type {Module, Variable, VariableDefinition} from "@observablehq/runtime";
-import type {DisplayState} from "./display.js";
-import {clear, display, observe} from "./display.js";
+import {unprefix} from "../lib/unprefix.js";
+import type {DisplayState, DisplayMode} from "./display.js";
+import {clear, display, flush, observe} from "./display.js";
 import {input} from "./stdlib/generators/index.js";
 import {Mutator} from "./stdlib/mutable.js";
 
@@ -28,6 +29,8 @@ export type Definition = {
   automutable?: boolean;
   /** whether to define the display and view builtins; defaults to true */
   display?: boolean;
+  /** whether to use the default inspector, or the special table display (for SQL cells) */
+  displayMode?: DisplayMode;
   /** an asset mapping to apply to any autodisplayed assets (e.g., images and videos) */
   assets?: Map<string, string>;
 };
@@ -38,7 +41,7 @@ export function define(
   definition: Definition,
   observer = observe
 ): void {
-  const {id, body, inputs = [], outputs = [], output} = definition;
+  const {id, body, inputs = [], outputs = [], output, displayMode} = definition;
   const {autodisplay, autoview, automutable, display: defineDisplay = true} = definition;
   const variables = state.variables;
   const v = main.variable(observer(state, definition), {shadow: {}});
@@ -56,7 +59,7 @@ export function define(
           else if (state.variables[0] !== v) throw new Error("stale display");
           else if (version > displayVersion) clear(state);
           displayVersion = version;
-          display(state, value, output);
+          display(state, value, output, displayMode);
           return value;
         };
       }
@@ -77,7 +80,7 @@ export function define(
       const o = unprefix(output, "viewof$");
       variables.push(main.define(o, [output], input));
     } else if (automutable) {
-      const o = unprefix(output, "mutable ");
+      const o = unprefix(output, "initial ");
       const x = `cell ${id}`;
       v.define(o, [x], ([mutable]) => mutable); // observe live value
       variables.push(
@@ -93,7 +96,18 @@ export function define(
   }
 }
 
-function unprefix(name: string, prefix: string): string {
-  if (!name.startsWith(prefix)) throw new Error(`expected ${prefix}: ${name}`);
-  return name.slice(prefix.length);
+/** Deletes the runtime variables previously defined by define for the given state. */
+export function undefine(state: DefineState): void {
+  flush(state); // unmount any retained React roots
+  const variables = state.variables;
+  state.variables = [];
+  for (const v of variables) {
+    v._observer = {}; // ignore any subsequent notifications (e.g., from the deletion)
+    v.delete();
+  }
+  // The display and view shadow variables must be deleted after the variables
+  // that reference them; view references display, so it must be deleted first.
+  const shadow = variables[0]?._shadow;
+  shadow?.get("view")?.delete();
+  shadow?.get("display")?.delete();
 }

@@ -26,12 +26,6 @@
     npm add @observablehq/notebook-kit
     ```
 
-    If you use [pnpm](https://pnpm.io/), you must also explicitly install any fonts used by the [default styles](https://github.com/observablehq/notebook-kit/blob/main/src/templates/default.html) (unless you plan on using different fonts):
-
-    ```sh
-    pnpm add @observablehq/notebook-kit @fontsource-variable/inter @fontsource-variable/source-serif-4 @fontsource-variable/spline-sans-mono
-    ```
-
     If you plan on using [database connectors](./databases), you must also install the drivers for the databases you wish to use. To install the DuckDB driver:
 
     ```sh
@@ -115,6 +109,7 @@
 
     - `module` - JavaScript
     - `text/x-typescript` - TypeScript
+    - `text/x-tsx` - TypeScript with JSX
     - `text/markdown` - Markdown
     - `text/html` - HTML
     - `application/sql` - SQL
@@ -341,7 +336,7 @@
   <script id="10" type="text/markdown">
     ### Build
 
-    To convert notebooks into a static site, run the `build` command. Use the `--root` argument to tell the command where the notebooks are located; you must also provide a list of notebook HTML files as positional arguments. By default, the site will be built in `.observablehq/dist` within the root.
+    To convert notebooks into a static site, run the `build` command. Use the `--root` argument to tell the command where the notebooks are located; you must also provide a list of notebook HTML files as positional arguments. By default, the site will be built in `.observable/dist` within the root.
 
     ```sh
     notebooks build --root docs -- docs/*.html
@@ -386,12 +381,12 @@
   <script id="42" type="text/markdown">
     #### <code class="language-ts">observable({template?: string, transformTemplate?: (template: string) => string | Promise&lt;string&gt;, transformNotebook?: (notebook: Notebook) => Notebook | Promise&lt;Notebook&gt;, window?: Window, parser?: DOMParser} = {}): PluginOption</code>
 
-    Returns a Vite plugin for rendering notebook HTML as vanilla HTML. Markdown and HTML cells are rendered statically (without any interpolated dynamic values), and then, if needed, replaced with dynamic content when the page loads. Other cell modes are exclusively dynamic. Pinned cells display their source code statically rendered below any output. Supported languages are syntax-highlighted using Lezer.
+    Returns a Vite plugin for rendering notebook HTML as vanilla HTML. Markdown and HTML cells are rendered statically (without any interpolated dynamic values), and then, if needed, replaced with dynamic content when the page loads. Other cell modes are exclusively dynamic. Pinned cells display their source code statically rendered below any output. Supported languages are syntax-highlighted using Lezer. The plugin also resolves `npm:` and `jsr:` imports to [esm.sh](https://esm.sh).
   </script>
   <script id="41" type="text/markdown">
     #### <code class="language-ts">config(): UserConfig</code>
 
-    Returns the base Vite config needed to use the `observable()` Vite plugin; this enables top-level await, multi-page application behavior, and adds resolvers for `npm:`, `jsr:`, and `observable:` import protocols.
+    Returns the base Vite config needed to use the `observable()` Vite plugin; this enables top-level await, multi-page application behavior, and adds a resolver for the `observable:` import protocol (as used by CSS imports).
   </script>
   <script id="17" type="text/markdown">
     ### Build API
@@ -399,12 +394,12 @@
     The Build API analyzes cell source code to find unbound references, such that the appropriate variable graph can be initialized using the [Observable Runtime](https://github.com/observablehq/runtime). For non-JavaScript cells (such as Markdown, HTML, and SQL), the Build API also transpiles the source into a tagged template literal expression.
   </script>
   <script id="18" type="text/markdown">
-    #### <code class="language-ts">maybeParseJavaScript(input: string, dialect: "js" | "ts" = "js"): JavaScriptCell | undefined</code>
+    #### <code class="language-ts">maybeParseJavaScript(input: string, dialect: "js" | "ts" | "tsx" = "js"): JavaScriptCell | undefined</code>
 
     Parses the specified JavaScript cell source code, returning the resulting AST as either a `Program` or `Expression` node, along with any top-level variable `declarations` and unbound `references` to other variables. If the specified `input` has invalid syntax, returns `undefined`.
   </script>
   <script id="19" type="text/markdown">
-    #### <code class="language-ts">parseJavaScript(input: string, dialect: "js" | "ts" = "js"): JavaScriptCell</code>
+    #### <code class="language-ts">parseJavaScript(input: string, dialect: "js" | "ts" | "tsx" = "js"): JavaScriptCell</code>
 
     Parses the specified JavaScript cell source code, returning the resulting AST as either a `Program` or `Expression`, along with any top-level variable `declarations` and unbound `references` to other variables. (This method is called internally by `transpileJavaScript`.)
   </script>

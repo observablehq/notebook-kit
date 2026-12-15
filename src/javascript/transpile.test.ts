@@ -1,4 +1,5 @@
 import {expect, it} from "vitest";
+import {toCell} from "../lib/notebook.js";
 import {transpile} from "./transpile.js";
 
 it("transpiles JavaScript expressions", () => {
@@ -20,7 +21,7 @@ it("transpiles JavaScript programs", () => {
   expect(transpile("const x = 1, y = 2;", "js")).toMatchSnapshot();
   expect(transpile("x + y;", "js")).toMatchSnapshot();
   expect(transpile("await z;", "js")).toMatchSnapshot();
-  expect(transpile('import data from "https://example.com" with {type: "json"};', "js")).toMatchSnapshot();
+  expect(transpile('import data from "https://example.com" with {type: "json"};', "js")).toMatchSnapshot(); // prettier-ignore
 });
 
 it("transpiles TypeScript expressions", () => {
@@ -54,7 +55,7 @@ it("transpiles TypeScript imports", () => {
   expect(transpile('import {foo} from "npm:bar";', "ts")).toMatchSnapshot();
   expect(transpile('import {type foo} from "npm:bar";', "ts")).toMatchSnapshot();
   expect(transpile('import type {foo} from "npm:bar";', "ts")).toMatchSnapshot();
-  expect(transpile('import data from "https://example.com" with {type: "json"};', "ts")).toMatchSnapshot();
+  expect(transpile('import data from "https://example.com" with {type: "json"};', "ts")).toMatchSnapshot(); // prettier-ignore
 });
 
 it("throws SyntaxError on invalid TypeScript syntax", () => {
@@ -91,7 +92,7 @@ it("errors on TypeScript features that require runtime support", () => {
   expect(() => transpile("const enum Direction { Up, Down }", "ts")).toThrow(SyntaxError);
   expect(() => transpile("namespace N { export const x = 1; }", "ts")).toThrow(SyntaxError);
   expect(() => transpile("module M { export const x = 1; }", "ts")).toThrow(SyntaxError);
-  expect(() => transpile("class C { constructor(private x: number) {} }", "ts")).toThrow(SyntaxError);
+  expect(() => transpile("class C { constructor(private x: number) {} }", "ts")).toThrow(SyntaxError); // prettier-ignore
   expect(() => transpile('import fs = require("fs");', "ts")).toThrow(SyntaxError);
   expect(() => transpile("import x = A.B;", "ts")).toThrow(SyntaxError);
   expect(() => transpile("export = foo;", "ts")).toThrow(SyntaxError);
@@ -101,6 +102,67 @@ it("erases ambient TypeScript declarations", () => {
   expect(transpile("declare enum E { A, B }", "ts")).toMatchSnapshot();
   expect(transpile("declare namespace N { const x: number; }", "ts")).toMatchSnapshot();
   expect(transpile('declare module "m" { export const x: number; }', "ts")).toMatchSnapshot();
+});
+
+it("transpiles TSX expressions", () => {
+  expect(transpile('<div className="x">{a}</div>', "tsx")).toMatchSnapshot();
+  expect(transpile("<Foo bar={x as number} />", "tsx")).toMatchSnapshot();
+  expect(transpile("<>{xs.map((x: string) => <li key={x}>{x}</li>)}</>", "tsx")).toMatchSnapshot();
+});
+
+it("transpiles TSX programs", () => {
+  expect(transpile("const el: HTMLElement = <p>{a}</p>;", "tsx")).toMatchSnapshot();
+  expect(transpile("function Hello({name}: {name: string}) { return <b>{name}</b>; }", "tsx")).toMatchSnapshot(); // prettier-ignore
+  expect(transpile('import {Button} from "npm:ui";\nimport type {Props} from "npm:ui";\nconst b = <Button />;', "tsx")).toMatchSnapshot(); // prettier-ignore
+});
+
+it("transpiles TSX object literal expressions", () => {
+  expect(transpile("{a: 1, b: <p />}", "tsx")).toMatchSnapshot();
+  expect(transpile("// comment\n{a: <p />} /* comment */", "tsx")).toMatchSnapshot();
+});
+
+it("transpiles TSX with TypeScript inside JSX", () => {
+  expect(transpile("<Foo a={x as T} b={(y!)} c={<i>{z satisfies U}</i>} />", "tsx").body).toBe(`(Foo,x,y,z,JSX) => {
+return (
+JSX.jsx(Foo, {"a": x, "b": (y), "c": JSX.jsx("i", {children: z})})
+)
+}`); // prettier-ignore
+  expect(transpile("<ul>{xs.map(<T,>(x: T) => <li key={x as string}>{x}</li>)}</ul>", "tsx").body).toBe(`(xs,JSX) => {
+return (
+JSX.jsx("ul", {children: xs.map((x) => JSX.jsx("li", {children: x}, x))})
+)
+}`); // prettier-ignore
+  expect(transpile("<p><a />{x!}<b /></p>", "tsx").body).toBe(`(JSX,x) => {
+return (
+JSX.jsxs("p", {children: [JSX.jsx("a", {}), x, JSX.jsx("b", {})]})
+)
+}`); // prettier-ignore
+});
+
+it("transpiles TSX with top-level await and file attachments", () => {
+  expect(transpile('<pre>{await FileAttachment("a.txt").text()}</pre>', "tsx", {resolveFiles: true})).toMatchSnapshot(); // prettier-ignore
+});
+
+it("throws SyntaxError on invalid TSX", () => {
+  expect(() => transpile("<div>", "tsx")).toThrow(SyntaxError);
+  expect(() => transpile("<div></span>", "tsx")).toThrow(SyntaxError);
+  expect(() => transpile("enum Direction { Up, Down }", "tsx")).toThrow(SyntaxError);
+});
+
+it("throws SyntaxError on spread children in TSX", () => {
+  expect(() => transpile("<p>{...xs}</p>", "tsx")).toThrow(new SyntaxError("Spread children are not supported (1:3)")); // prettier-ignore
+  expect(() => transpile("<p>a{...xs}{b}</p>", "tsx")).toThrow(SyntaxError);
+  expect(() => transpile("f(() => <><i>{...xs}</i></>)", "tsx")).toThrow(SyntaxError);
+});
+
+it("transpiles Observable JavaScript viewof declarations and references", () => {
+  expect(transpile("viewof foo = Inputs.range()", "ojs")).toMatchSnapshot();
+  expect(transpile("viewof foo.value", "ojs")).toMatchSnapshot();
+});
+
+it("transpiles Observable JavaScript mutable declarations and references", () => {
+  expect(transpile("mutable foo = 42", "ojs")).toMatchSnapshot();
+  expect(transpile("mutable foo++", "ojs")).toMatchSnapshot();
 });
 
 it("transpiles static npm: imports", () => {
@@ -194,4 +256,21 @@ it("transpiles node cells", () => {
   expect(transpile("process.stdout.write(`Node \\\\${process.version}`);", "node")).toMatchSnapshot(); // prettier-ignore
   expect(transpile("process.stdout.write(`Node $\\{process.version}`);", "node")).toMatchSnapshot();
   expect(transpile("process.stdout.write(`Node \\$\\{process.version}`);", "node")).toMatchSnapshot(); // prettier-ignore
+});
+
+it("transpiles SQL cells", () => {
+  expect(transpile("SELECT 1 + 2", "sql")).toMatchSnapshot();
+  expect(transpile(toCell({id: 1, value: "SELECT 1 + 2", output: "three", mode: "sql"}))).toMatchSnapshot(); // prettier-ignore
+  expect(transpile(toCell({id: 1, value: "SELECT 1 + 2", output: "three", mode: "sql", hidden: true}))).toMatchSnapshot(); // prettier-ignore
+});
+
+it("normalizes file attachment names relative to the notebook", () => {
+  const files = (input: string) => Array.from(transpile(input, "js").files ?? []);
+  expect(files('FileAttachment("foo.txt")')).toEqual(["foo.txt"]);
+  expect(files('FileAttachment("./foo.txt")')).toEqual(["foo.txt"]);
+  expect(files('FileAttachment("path/to/file.txt")')).toEqual(["path/to/file.txt"]);
+  expect(files('FileAttachment("./path/./to/../to/file.txt")')).toEqual(["path/to/file.txt"]);
+  expect(files('FileAttachment("../data/file.txt")')).toEqual(["../data/file.txt"]);
+  expect(files('FileAttachment("/data/file.txt")')).toEqual(["/data/file.txt"]);
+  expect(files('FileAttachment("foo.txt"), FileAttachment("./foo.txt")')).toEqual(["foo.txt"]);
 });

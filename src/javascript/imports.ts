@@ -2,7 +2,7 @@ import type {CallExpression, ImportDeclaration, MemberExpression, Node} from "ac
 import type {ImportDefaultSpecifier, ImportNamespaceSpecifier, ImportSpecifier} from "acorn";
 import {resolveJsrImport} from "./imports/jsr.js";
 import {resolveNpmImport} from "./imports/npm.js";
-import {isObservableImport, isMutableImport, isViewImport} from "./imports/observable.js";
+import {isObservableImport, isMutableImport, isViewImport, dedollar} from "./imports/observable.js";
 import {resolveObservableImport, renderObservableImport} from "./imports/observable.js";
 import {toSpecialImportSpecifier} from "./imports/observable.js";
 import type {Sourcemap} from "./sourcemap.js";
@@ -74,22 +74,28 @@ export function isTypeImport(node: AnyImportSpecifier | ImportDeclaration): bool
   return (node as TSImportSpecifier).importKind === "type";
 }
 
-function resolveImport(specifier: string): string {
+export function resolveImportDefault(specifier: string): string {
   return resolveObservableImport(resolveJsrImport(resolveNpmImport(specifier)));
 }
 
-export type RewriteImportOptions = {
+export type ImportOptions = {
+  /** Returns the URL for the given import specifier; defaults to resolveImportDefault. */
+  resolveImport?: (specifier: string) => string;
   /** If true, resolve local imports relative to document.baseURI. */
   resolveLocalImports?: boolean;
+  /** If specified, allows renaming of imported variables such as viewof$foo for backwards compatibility. */
+  renameObservableImport?: (name: string) => string;
 };
 
 export function rewriteImportExpressions(
   output: Sourcemap,
   body: Node,
-  {resolveLocalImports}: RewriteImportOptions = {}
-): void {
+  {resolveImport = resolveImportDefault, resolveLocalImports}: ImportOptions = {}
+): Set<string> {
+  const sources = new Set<string>();
   function rewriteImportSource(source: StringLiteral, node: Node = source) {
     const value = getStringLiteralValue(source);
+    sources.add(value);
     const resolution = resolveImport(value);
     output.replaceLeft(
       node.start,
@@ -118,6 +124,7 @@ export function rewriteImportExpressions(
       }
     }
   });
+  return sources;
 }
 
 /** Note: mutates inputs! */
@@ -125,8 +132,13 @@ export function rewriteImportDeclarations(
   output: Sourcemap,
   body: Node,
   inputs: string[],
-  {resolveLocalImports}: RewriteImportOptions = {}
-): void {
+  {
+    resolveImport = resolveImportDefault,
+    resolveLocalImports,
+    renameObservableImport = dedollar
+  }: ImportOptions = {}
+): Set<string> {
+  const sources = new Set<string>();
   const declarations: [ImportDeclaration, StringLiteral][] = [];
 
   simple(body, {
@@ -141,21 +153,20 @@ export function rewriteImportDeclarations(
 
   const specifiers: string[] = [];
   const imports: string[] = [];
-  for (const [node, source] of declarations) {
+  for (const [node, literal] of declarations) {
     output.delete(node.start, node.end + +(output.input[node.end] === "\n"));
     specifiers.push(rewriteImportSpecifiers(node));
-    const value = getStringLiteralValue(source);
+    const value = getStringLiteralValue(literal);
+    sources.add(value);
     const resolution = resolveImport(value);
+    const source =
+      resolveLocalImports && isLocalImport(resolution)
+        ? `new URL(${JSON.stringify(resolution)}, document.baseURI)`
+        : JSON.stringify(resolution);
     imports.push(
       isObservableImport(node, value)
-        ? renderObservableImport(resolution, node, inputs)
-        : renderImport(
-            resolveLocalImports && isLocalImport(resolution)
-              ? `new URL(${JSON.stringify(resolution)}, document.baseURI)`
-              : JSON.stringify(resolution),
-            node,
-            output.input
-          )
+        ? renderObservableImport(source, node, inputs, renameObservableImport)
+        : renderImport(source, node, output.input)
     );
   }
   if (declarations.length > 1) {
@@ -163,6 +174,8 @@ export function rewriteImportDeclarations(
   } else if (declarations.length === 1) {
     output.insertLeft(0, `const ${specifiers[0]} = await ${imports[0]};\n`);
   }
+
+  return sources;
 }
 
 function renderImport(source: string, node: ImportDeclaration, input: string): string {

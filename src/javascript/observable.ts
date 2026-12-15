@@ -62,7 +62,7 @@ function transpileObservableImport(
   const declarations: Identifier[] = flatMapImportSpecifiers(cell.body, (s) => s.local);
   const outputs = Array.from(new Set(declarations.map(asDeclaration)));
   transformObservableImport(cell.body);
-  rewriteImportDeclarations(output, cell.body, inputs, options);
+  const imports = rewriteImportDeclarations(output, cell.body, inputs, options);
   output.insertLeft(0, `async (__variable) => {\n`);
   if (outputs.length > 0) output.insertRight(input.length, `\nreturn {${outputs}};`);
   output.insertRight(input.length, "\n}");
@@ -74,7 +74,8 @@ function transpileObservableImport(
     autodisplay: false,
     files: new Set(),
     secrets: new Set(),
-    databases: new Set()
+    databases: new Set(),
+    imports
   };
 }
 
@@ -97,16 +98,15 @@ function transformObservableImport(body: ImportDeclaration): void {
 
 /**
  * Rewrite a bare dynamic import such as import("d3") to a CDN URL, like
- * import("https://cdn.jsdelivr.net/npm/d3/+esm"), using the same resolution as
+ * import("https://esm.sh/d3"), using the same resolution as
  * static imports. Protocol (npm:, https:, …) and local imports are left alone.
  */
 function rewriteDynamicImports(output: Sourcemap, body: Node): void {
   simple(body, {
     ImportExpression({source}) {
       if (!isStringLiteral(source)) return;
-      let value = getStringLiteralValue(source);
+      const value = getStringLiteralValue(source);
       if (/^(\w+:|\.?\.?\/)/.test(value)) return;
-      if (/\.(js|mjs|cjs)$/.test(value)) value += "/+esm";
       const resolution = resolveNpmImport(`npm:${value}`);
       output.replaceLeft(source.start, source.end, JSON.stringify(resolution));
     }
@@ -137,6 +137,6 @@ function asDeclaration(ref: Identifier | ViewExpression | MutableExpression): st
   return ref.type === "ViewExpression"
     ? `viewof$${ref.id.name}`
     : ref.type === "MutableExpression"
-      ? `mutable ${ref.id.name}` // "initial x", really
+      ? `initial ${ref.id.name}`
       : ref.name;
 }

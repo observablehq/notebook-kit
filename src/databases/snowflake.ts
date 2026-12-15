@@ -1,6 +1,6 @@
 import type {Column, Connection, ConnectionOptions, RowStatement} from "snowflake-sdk";
 import Snowflake from "snowflake-sdk";
-import type {ColumnSchema, QueryParam} from "../runtime/index.js";
+import type {ColumnSchema} from "../runtime/index.js";
 import {QueryTemplateFunction, SerializableQueryResult} from "./index.js";
 import {optionalString} from "./options.js";
 
@@ -15,6 +15,9 @@ export type SnowflakeConfig = {
   username?: string;
   warehouse?: string;
   password?: string;
+  privateKey?: string;
+  privateKeyPath?: string;
+  privateKeyPass?: string;
 };
 
 export default function snowflake(options: SnowflakeConfig): QueryTemplateFunction {
@@ -23,6 +26,10 @@ export default function snowflake(options: SnowflakeConfig): QueryTemplateFuncti
       account: String(options.account),
       username: optionalString(options.username),
       password: optionalString(options.password),
+      authenticator: options.privateKey || options.privateKeyPath ? "SNOWFLAKE_JWT" : undefined,
+      privateKey: optionalString(options.privateKey),
+      privateKeyPath: optionalString(options.privateKeyPath),
+      privateKeyPass: optionalString(options.privateKeyPass),
       database: optionalString(options.database),
       schema: optionalString(options.schema),
       warehouse: optionalString(options.warehouse),
@@ -61,13 +68,14 @@ async function destroy(connection: Connection): Promise<void> {
 async function execute(
   connection: Connection,
   sql: string,
-  params?: QueryParam[]
+  params?: unknown[]
 ): Promise<SerializableQueryResult> {
   return new Promise<SerializableQueryResult>((resolve, reject) => {
     const date = new Date();
     connection.execute({
       sqlText: sql,
-      binds: params,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      binds: params as any,
       complete(error, statement, rows) {
         if (error) return reject(error);
         resolve({

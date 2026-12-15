@@ -4,8 +4,6 @@ import type {Identifier} from "acorn";
 import type {NamedImportSpecifier} from "../imports.js";
 import {flatMapImportSpecifiers, getImportedName, getLocalName} from "../imports.js";
 
-const CODE_DOLLAR = 36;
-
 /** If specifier is an observable: protocol import, resolves it. */
 export function resolveObservableImport(specifier: string): string {
   if (!specifier.startsWith("observable:")) return specifier;
@@ -27,17 +25,18 @@ function getImportAttributeKey(node: ImportAttribute): string {
 export function renderObservableImport(
   source: string,
   node: ImportDeclaration | ImportWithDeclaration,
-  inputs: string[]
+  inputs: string[],
+  renameImport: (name: string) => string = String
 ): string {
   if (!inputs.includes("@variable")) inputs.push("@variable");
-  return `(import(${JSON.stringify(source)}).then((_) => {
+  return `(import(${source}).then((_) => {
   const module = __variable._module._runtime.module(_.default)${
     "injections" in node ? `.derive([${renderObservableInjections(node)}], __variable._module)` : ""
   };
   const outputs = new Map(Array.from(__variable._outputs, (v) => [v._name, v]));${flatMapImportSpecifiers(
     node,
     (specifier) => {
-      const i = dedollar(getImportedName(specifier));
+      const i = renameImport(getImportedName(specifier));
       const l = getLocalName(specifier);
       return `
   outputs.get(${JSON.stringify(l)})?.import(${JSON.stringify(i)}${i === l ? "" : `, ${JSON.stringify(l)}`}, module);`;
@@ -96,29 +95,8 @@ export function isMutableImport(node: NamedImportSpecifier): node is ImportSpeci
   return "mutable" in node && !!node.mutable;
 }
 
-/** Turns e.g. "viewof$foo" into "viewof foo", and "$$" into "$". */
+/** Turns e.g. "viewof$foo" into "viewof foo", and "viewof$$foo" into "viewof$foo". */
 export function dedollar(input: string): string {
-  const start = 0;
-  const end = input.length;
-  let dollars = 0;
-  for (let i = start; i < end; ++i) {
-    switch (input.charCodeAt(i)) {
-      case CODE_DOLLAR: {
-        ++dollars;
-        break;
-      }
-      default: {
-        if (dollars > 0) {
-          input = `${input.slice(0, i - 1)}${dollars === 1 ? " " : ""}${input.slice(i)}`;
-          dollars = 0;
-        }
-        break;
-      }
-    }
-  }
-  if (dollars > 0) {
-    input = `${input.slice(0, end - 1)}${dollars === 1 ? " " : ""}`;
-    dollars = 0;
-  }
-  return input;
+  const match = /^(viewof|mutable)([$]+)([^$].*)$/.exec(input);
+  return match ? `${match[1]}${match[2].length > 1 ? match[2].slice(1) : " "}${match[3]}` : input;
 }
