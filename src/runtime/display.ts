@@ -53,11 +53,11 @@ function displayDefault(state: DisplayState, value: unknown, name?: string) {
 }
 
 function displayTable(state: DisplayState, value: unknown) {
-  const placeholder = document.createComment("table");
-  displayNode(state, placeholder);
+  const node = inspect(value); // until the table loads
+  displayNode(state, node);
   import("./stdlib/inputs.js").then(({table}) => {
-    if (!placeholder.parentNode) return; // don’t bother rendering if detached
-    placeholder.replaceWith(table(value));
+    if (!node.parentNode) return; // don’t bother rendering if detached
+    node.replaceChildren(table(value));
   });
 }
 

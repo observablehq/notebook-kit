@@ -16,6 +16,9 @@ vi.mock("./stdlib/recommendedLibraries.js", () => ({
   }
 }));
 
+// The runtime loads Observable Inputs from esm.sh, which isn't available in tests.
+vi.mock("./stdlib/inputs.js", () => ({table: () => document.createElement("table")}));
+
 function state(): DisplayState {
   return {root: document.createElement("div"), expanded: []};
 }
@@ -155,6 +158,13 @@ test("does not treat other objects with $$typeof as React elements", async () =>
   await tick();
   expect(createRoot).not.toHaveBeenCalled();
   expect(s.root.childNodes).toHaveLength(2);
+});
+
+test("displays a table in place of the inspected value", async () => {
+  const s = state();
+  display(s, [{a: 1}], undefined, "table");
+  expect(s.root.textContent).toContain("Array(1) [Object]");
+  await vi.waitFor(() => expect(s.root.innerHTML).toBe('<div class="observablehq"><table></table></div>'));
 });
 
 test("still displays DOM nodes directly", () => {
