@@ -141,7 +141,7 @@ function getDatabase(cell: Cell): string {
     const name = database.slice("file:".length);
     return `(await DatabaseClient.of(FileAttachment(${JSON.stringify(name)})))`;
   }
-  return `DatabaseClient(${JSON.stringify(database)}, {id: ${id}${since === undefined ? "" : `, since: ${JSON.stringify(since)}`}})`;
+  return `DatabaseClient(${JSON.stringify(database)}, {id: ${id}${since === undefined ? "" : `, since: ${JSON.stringify(since)}`}, FileAttachment})`;
 }
 
 function getSqlPrefix(cell: Cell): string {
