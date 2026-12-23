@@ -22,6 +22,14 @@ describe("inferTypes", () => {
   it("infers dates in common formats", () => {
     assert.deepStrictEqual(inferType(["1/2/20", "2020-11-12 12:23:00", "", "2020-01-12"]), [new Date("2020-01-02T08:00:00.000Z"), new Date("2020-11-12T20:23:00.000Z"), null, new Date("2020-01-12T00:00:00.000Z")]); // prettier-ignore
   });
+  it("infers ISO dates with an extended year, time, or time zone", () => {
+    assert.deepStrictEqual(inferType(["+002020-01-12", "2020-01-12T12:23Z", "2020-01-12 12:23:00.123-08:00"]), [new Date("2020-01-12T00:00:00.000Z"), new Date("2020-01-12T12:23:00.000Z"), new Date("2020-01-12T20:23:00.123Z")]); // prettier-ignore
+  });
+  it("does not infer dates from strings that only start or end with a date", () => {
+    assert.deepStrictEqual(inferType(["2024-01-15-A", "2024-01-15-B"]), ["2024-01-15-A", "2024-01-15-B"]); // prettier-ignore
+    assert.deepStrictEqual(inferType(["2024-01-15 to 2024-01-20"]), ["2024-01-15 to 2024-01-20"]);
+    assert.deepStrictEqual(inferType(["Week of 12/25/2023"]), ["Week of 12/25/2023"]);
+  });
   it("infers strings", () => {
     assert.deepStrictEqual(inferType(["cat", "dog", "1,000", "null"]), ["cat", "dog", "1,000", "null"]); // prettier-ignore
     assert.deepStrictEqual(inferType(["10n", "22n", "0n"]), ["10n", "22n", "0n"]);
