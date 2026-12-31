@@ -60,6 +60,7 @@ async function getParser(language: string): Promise<Parser | undefined> {
   }
   switch (language) {
     case "js":
+      return (await import("@lezer/javascript")).parser;
     case "ts":
     case "jsx":
       return (await import("@lezer/javascript")).parser.configure({dialect: language});
