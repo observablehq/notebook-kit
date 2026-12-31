@@ -1,3 +1,4 @@
 allowBuilds:
   esbuild: true
   lz4: false
+  msnodesqlv8: true
