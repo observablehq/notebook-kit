@@ -50,6 +50,8 @@ function getDefaultPath(name: string): string {
       return "/dist.min.js";
     case "react-dom":
       return "/client";
+    case "regl":
+      return "/regl.js"; // package.json references dist/regl.js, which doesn’t exist
     default:
       return "";
   }
